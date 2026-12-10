@@ -59,6 +59,46 @@
         "sort": 1
       },
       {
+        "name": "trend_range",
+        "label": "Trend range",
+        "type": "custom",
+        "description": "Time span of the Node trends graphs. Applies while the dashboard time picker is relative (the default).",
+        "query": "1h,6h,24h,7d,30d",
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "text": "24h",
+          "value": "24h"
+        },
+        "options": [
+          {
+            "text": "1h",
+            "value": "1h",
+            "selected": false
+          },
+          {
+            "text": "6h",
+            "value": "6h",
+            "selected": false
+          },
+          {
+            "text": "24h",
+            "value": "24h",
+            "selected": true
+          },
+          {
+            "text": "7d",
+            "value": "7d",
+            "selected": false
+          },
+          {
+            "text": "30d",
+            "value": "30d",
+            "selected": false
+          }
+        ]
+      },
+      {
         "name": "ioc",
         "type": "constant",
         "hide": 2,
@@ -158,9 +198,9 @@
         "type": "prometheus",
         "uid": "fleet"
       },
-      "description": "Everything currently wrong in the selected beamlines. Node problems are listed against every beamline with pods on that node. Thresholds: CPU or memory above 90%, disk (/ or /var) above 85%, any restart in the last hour.",
+      "description": "Everything currently wrong in the selected beamlines. Node problems are listed against every beamline with pods on that node. Thresholds: CPU or memory above 90%, disk (/ or /var) above 85%, any restart in the last hour. Sized for about 5 rows; the Beamline health tiles above are the at-a-glance signal.",
       "gridPos": {
-        "h": 10,
+        "h": 7,
         "w": 24,
         "x": 0,
         "y": 6
@@ -249,7 +289,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 16
+        "y": 13
       },
       "panels": [
         {
@@ -403,7 +443,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 17
+        "y": 14
       },
       "panels": [
         {
@@ -655,7 +695,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 18
+        "y": 15
       },
       "panels": []
     },
@@ -671,7 +711,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 19
+        "y": 16
       },
       "targets": [
         {
@@ -691,7 +731,8 @@
           "max": 1
         },
         "overrides": []
-      }
+      },
+      "timeFrom": "$trend_range"
     },
     {
       "id": 32,
@@ -705,7 +746,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 19
+        "y": 16
       },
       "targets": [
         {
@@ -725,7 +766,8 @@
           "max": 1
         },
         "overrides": []
-      }
+      },
+      "timeFrom": "$trend_range"
     }
   ]
 }
