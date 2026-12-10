@@ -118,7 +118,7 @@
       },
       "description": "Open issues per beamline (see the Issues table). Click a beamline to show only it.",
       "gridPos": {
-        "h": 9,
+        "h": 5,
         "w": 24,
         "x": 0,
         "y": 0
@@ -147,7 +147,7 @@
         "colorMode": "background",
         "graphMode": "none",
         "justifyMode": "center",
-        "orientation": "auto",
+        "orientation": "vertical",
         "wideLayout": true
       },
       "fieldConfig": {
@@ -186,7 +186,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 9
+        "y": 5
       },
       "panels": []
     },
@@ -203,7 +203,7 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 10
+        "y": 6
       },
       "targets": [
         {
@@ -331,7 +331,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 17
+        "y": 13
       },
       "panels": [
         {
@@ -503,7 +503,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 18
+        "y": 14
       },
       "panels": [
         {
@@ -755,7 +755,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 19
+        "y": 15
       },
       "panels": []
     },
@@ -771,7 +771,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 20
+        "y": 16
       },
       "targets": [
         {
@@ -806,7 +806,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 20
+        "y": 16
       },
       "targets": [
         {
