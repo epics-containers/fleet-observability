@@ -650,83 +650,82 @@
       "id": 30,
       "type": "row",
       "title": "Node trends",
-      "collapsed": true,
+      "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
         "y": 18
       },
-      "panels": [
+      "panels": []
+    },
+    {
+      "id": 31,
+      "type": "timeseries",
+      "title": "Node CPU",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fleet"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 19
+      },
+      "targets": [
         {
-          "id": 31,
-          "type": "timeseries",
-          "title": "Node CPU",
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "fleet"
           },
-          "gridPos": {
-            "h": 9,
-            "w": 12,
-            "x": 0,
-            "y": 0
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "fleet"
-              },
-              "expr": "max by (cluster, node) (label_replace(instance:node_cpu_utilisation:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
-              "legendFormat": "{{cluster}} {{node}}"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percentunit",
-              "min": 0,
-              "max": 1
-            },
-            "overrides": []
-          }
-        },
-        {
-          "id": 32,
-          "type": "timeseries",
-          "title": "Node memory",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fleet"
-          },
-          "gridPos": {
-            "h": 9,
-            "w": 12,
-            "x": 12,
-            "y": 0
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "fleet"
-              },
-              "expr": "max by (cluster, node) (label_replace(instance:node_memory_utilisation:ratio, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
-              "legendFormat": "{{cluster}} {{node}}"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percentunit",
-              "min": 0,
-              "max": 1
-            },
-            "overrides": []
-          }
+          "expr": "max by (cluster, node) (label_replace(instance:node_cpu_utilisation:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+          "legendFormat": "{{cluster}} {{node}}"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 32,
+      "type": "timeseries",
+      "title": "Node memory",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fleet"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 19
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fleet"
+          },
+          "expr": "max by (cluster, node) (label_replace(instance:node_memory_utilisation:ratio, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+          "legendFormat": "{{cluster}} {{node}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      }
     }
   ]
 }
