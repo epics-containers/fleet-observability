@@ -40,10 +40,10 @@
           "uid": "fleet"
         },
         "query": {
-          "query": "label_values(kube_pod_info, cluster)",
+          "query": "label_values(kube_pod_info, prometheus_beamline)",
           "refId": "cluster"
         },
-        "definition": "label_values(kube_pod_info, cluster)",
+        "definition": "label_values(kube_pod_info, prometheus_beamline)",
         "multi": true,
         "includeAll": true,
         "allValue": ".*",
@@ -63,10 +63,10 @@
           "uid": "fleet"
         },
         "query": {
-          "query": "label_values(kube_pod_info{cluster=~\"$cluster\", namespace=~\"${group:pipe}\"}, namespace)",
+          "query": "label_values(kube_pod_info{prometheus_beamline=~\"$cluster\", namespace=~\"${group:pipe}\"}, namespace)",
           "refId": "namespace"
         },
-        "definition": "label_values(kube_pod_info{cluster=~\"$cluster\", namespace=~\"${group:pipe}\"}, namespace)",
+        "definition": "label_values(kube_pod_info{prometheus_beamline=~\"$cluster\", namespace=~\"${group:pipe}\"}, namespace)",
         "multi": true,
         "includeAll": true,
         "allValue": ".+",
@@ -121,7 +121,7 @@
             "type": "prometheus",
             "uid": "fleet"
           },
-          "expr": "label_replace((sum by (cluster, namespace, pod) (kube_pod_container_status_restarts_total{cluster=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"$container\"})\n* on (cluster, namespace, pod) group_left (owner_name)\n  max by (cluster, namespace, pod, owner_name) (kube_pod_owner{cluster=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", owner_name=~\"$workload\"})\n* on (cluster, namespace, pod) group_left (phase)\n  max by (cluster, namespace, pod, phase) (kube_pod_status_phase{cluster=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"} == 1)\n* on (cluster, namespace, pod) group_left (tag)\n  max by (cluster, namespace, pod, tag) (label_replace(kube_pod_container_info{cluster=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"$container\"}, \"tag\", \"$1\", \"image\", \".*:([^:/]+)$\"))), \"app\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{6,10}-[a-z0-9]{5}|-[0-9]+)\")",
+          "expr": "label_replace((sum by (prometheus_beamline, namespace, pod) (kube_pod_container_status_restarts_total{prometheus_beamline=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"$container\"})\n* on (prometheus_beamline, namespace, pod) group_left (owner_name)\n  max by (prometheus_beamline, namespace, pod, owner_name) (kube_pod_owner{prometheus_beamline=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", owner_name=~\"$workload\"})\n* on (prometheus_beamline, namespace, pod) group_left (phase)\n  max by (prometheus_beamline, namespace, pod, phase) (kube_pod_status_phase{prometheus_beamline=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"} == 1)\n* on (prometheus_beamline, namespace, pod) group_left (tag)\n  max by (prometheus_beamline, namespace, pod, tag) (label_replace(kube_pod_container_info{prometheus_beamline=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"$container\"}, \"tag\", \"$1\", \"image\", \".*:([^:/]+)$\"))), \"app\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{6,10}-[a-z0-9]{5}|-[0-9]+)\")",
           "instant": true,
           "format": "table"
         }
@@ -136,7 +136,7 @@
               "instance": true
             },
             "indexByName": {
-              "cluster": 0,
+              "prometheus_beamline": 0,
               "namespace": 1,
               "owner_name": 2,
               "pod": 3,
@@ -145,7 +145,7 @@
               "Value": 6
             },
             "renameByName": {
-              "cluster": "Cluster",
+              "prometheus_beamline": "Cluster",
               "namespace": "Namespace",
               "owner_name": "Workload",
               "pod": "Pod",
@@ -298,20 +298,20 @@
             "type": "prometheus",
             "uid": "fleet"
           },
-          "legendFormat": "{{cluster}} {{pod}}",
-          "expr": "sum by (cluster, pod) (increase(kube_pod_container_status_restarts_total{cluster=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"$container\", pod=~\"$workload-.*\"}[1h])) > 0"
+          "legendFormat": "{{prometheus_beamline}} {{pod}}",
+          "expr": "sum by (prometheus_beamline, pod) (increase(kube_pod_container_status_restarts_total{prometheus_beamline=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"$container\", pod=~\"$workload-.*\"}[1h])) > 0"
         }
       ]
     },
     {
       "id": 3,
       "type": "table",
-      "title": "Federation status",
+      "title": "Thanos sources",
       "datasource": {
         "type": "prometheus",
         "uid": "fleet"
       },
-      "description": "Whether the central store reached each cluster's Prometheus on its last scrape.",
+      "description": "Whether Thanos can reach each beamline cluster's Prometheus now (down: it answered in the last day but not now).",
       "gridPos": {
         "h": 9,
         "w": 8,
@@ -325,7 +325,7 @@
             "type": "prometheus",
             "uid": "fleet"
           },
-          "expr": "up{job=\"federate\"}",
+          "expr": "group by (prometheus_beamline) (up{job=\"prom-kube-prometheus-stack-prometheus\"})\nor 0 * group by (prometheus_beamline) (last_over_time(up{job=\"prom-kube-prometheus-stack-prometheus\"}[1d]))",
           "instant": true,
           "format": "table"
         }
@@ -341,7 +341,7 @@
               "__name__": true
             },
             "renameByName": {
-              "cluster": "Cluster",
+              "prometheus_beamline": "Cluster",
               "Value": "Up"
             }
           }
