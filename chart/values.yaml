@@ -22,6 +22,10 @@ federation:
     - '{__name__=~"kube_node_(info|role|spec_unschedulable)"}'
     - 'kube_node_status_condition{condition="Ready", status="true"}'
     - '{__name__=~"instance:node_(cpu_utilisation:rate5m|memory_utilisation:ratio|load1_per_cpu:ratio|num_cpu:sum)"}'
+    # Physical NICs only: the excluding_lo variants also count pod veths.
+    - '{__name__=~"instance:node_network_(receive|transmit)_(bytes|drop)_physical:rate5m"}'
+    # PersistentVolumeClaim usage in beamline namespaces.
+    - '{__name__=~"kubelet_volume_stats_(used|capacity)_bytes", namespace=~".+-beamline"}'
     - '{__name__=~"node_filesystem_(avail|size)_bytes", job="node-exporter", mountpoint=~"/|/var"}'
     - '{__name__=~"blueapi_.+"}'
   clusters:

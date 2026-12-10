@@ -62,7 +62,7 @@
         "name": "trend_range",
         "label": "Trend range",
         "type": "custom",
-        "description": "Time span of the Node trends graphs. Applies while the dashboard time picker is relative (the default).",
+        "description": "Time span of the trend graphs (nodes and beamlines). Applies while the dashboard time picker is relative (the default).",
         "query": "1h,6h,24h,7d,30d",
         "multi": false,
         "includeAll": false,
@@ -749,7 +749,7 @@
     {
       "id": 30,
       "type": "row",
-      "title": "Node trends",
+      "title": "Node CPU and memory",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -828,6 +828,297 @@
         "overrides": []
       },
       "timeFrom": "$trend_range"
+    },
+    {
+      "id": 60,
+      "type": "row",
+      "title": "Node disk and load",
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 25
+      },
+      "panels": [
+        {
+          "id": 35,
+          "type": "timeseries",
+          "title": "Node disk",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fleet"
+          },
+          "gridPos": {
+            "h": 9,
+            "w": 12,
+            "x": 0,
+            "y": 26
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "fleet"
+              },
+              "expr": "max by (cluster, node) (label_replace(1 - node_filesystem_avail_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"} / node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"}, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+              "legendFormat": "{{cluster}} {{node}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1
+            },
+            "overrides": []
+          },
+          "timeFrom": "$trend_range",
+          "description": "Fraction used of the fuller of / and /var on each node."
+        },
+        {
+          "id": 36,
+          "type": "timeseries",
+          "title": "Node load per CPU",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fleet"
+          },
+          "gridPos": {
+            "h": 9,
+            "w": 12,
+            "x": 12,
+            "y": 26
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "fleet"
+              },
+              "expr": "max by (cluster, node) (label_replace(instance:node_load1_per_cpu:ratio, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+              "legendFormat": "{{cluster}} {{node}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "min": 0,
+              "decimals": 2
+            },
+            "overrides": []
+          },
+          "timeFrom": "$trend_range",
+          "description": "1 minute load average divided by the number of CPUs. Above 1, work is queueing for CPU."
+        }
+      ]
+    },
+    {
+      "id": 70,
+      "type": "row",
+      "title": "Node network",
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "panels": [
+        {
+          "id": 33,
+          "type": "timeseries",
+          "title": "Node network in",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fleet"
+          },
+          "gridPos": {
+            "h": 9,
+            "w": 12,
+            "x": 0,
+            "y": 27
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "fleet"
+              },
+              "expr": "max by (cluster, node) (label_replace(instance:node_network_receive_bytes_physical:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+              "legendFormat": "{{cluster}} {{node}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "Bps",
+              "min": 0
+            },
+            "overrides": []
+          },
+          "timeFrom": "$trend_range",
+          "description": "Bytes per second received on each node's physical network interfaces (5 minute average)."
+        },
+        {
+          "id": 34,
+          "type": "timeseries",
+          "title": "Node network out",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fleet"
+          },
+          "gridPos": {
+            "h": 9,
+            "w": 12,
+            "x": 12,
+            "y": 27
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "fleet"
+              },
+              "expr": "max by (cluster, node) (label_replace(instance:node_network_transmit_bytes_physical:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+              "legendFormat": "{{cluster}} {{node}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "Bps",
+              "min": 0
+            },
+            "overrides": []
+          },
+          "timeFrom": "$trend_range",
+          "description": "Bytes per second sent on each node's physical network interfaces (5 minute average)."
+        },
+        {
+          "id": 37,
+          "type": "timeseries",
+          "title": "Node network drops",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fleet"
+          },
+          "gridPos": {
+            "h": 9,
+            "w": 24,
+            "x": 0,
+            "y": 36
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "fleet"
+              },
+              "expr": "max by (cluster, node) (label_replace(instance:node_network_receive_drop_physical:rate5m + instance:node_network_transmit_drop_physical:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+              "legendFormat": "{{cluster}} {{node}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "pps",
+              "min": 0
+            },
+            "overrides": []
+          },
+          "timeFrom": "$trend_range",
+          "description": "Packets dropped per second, in and out, on each node's physical network interfaces (5 minute average)."
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "type": "row",
+      "title": "Beamline trends",
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 27
+      },
+      "panels": [
+        {
+          "id": 51,
+          "type": "timeseries",
+          "title": "IOCs down",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fleet"
+          },
+          "gridPos": {
+            "h": 9,
+            "w": 12,
+            "x": 0,
+            "y": 28
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "fleet"
+              },
+              "expr": "sum by (beamline) (label_replace(count by (cluster, namespace) ((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0)\n  unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0)), \"beamline\", \"$1\", \"namespace\", \"(.+)-beamline\"))\nor sum by (beamline) (label_replace(0 * count by (cluster, namespace) (max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"})), \"beamline\", \"$1\", \"namespace\", \"(.+)-beamline\"))",
+              "legendFormat": "{{beamline}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "min": 0,
+              "decimals": 0
+            },
+            "overrides": []
+          },
+          "timeFrom": "$trend_range",
+          "description": "IOCs per beamline that should be running (replicas above 0) but have no ready pod."
+        },
+        {
+          "id": 52,
+          "type": "timeseries",
+          "title": "Volume usage",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fleet"
+          },
+          "gridPos": {
+            "h": 9,
+            "w": 12,
+            "x": 12,
+            "y": 28
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "fleet"
+              },
+              "expr": "max by (cluster, namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"} / kubelet_volume_stats_capacity_bytes{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"})",
+              "legendFormat": "{{namespace}} {{persistentvolumeclaim}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1
+            },
+            "overrides": []
+          },
+          "timeFrom": "$trend_range",
+          "description": "Fraction used of each PersistentVolumeClaim in the selected beamlines."
+        }
+      ]
     }
   ]
 }
