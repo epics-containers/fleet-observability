@@ -74,8 +74,9 @@ victoria-metrics-single:
       configMap: fleet-scrape
 
 grafana:
+  # No sidecar, so Grafana needs no Kubernetes API access.
   rbac:
-    namespaced: true
+    create: false
   testFramework:
     enabled: false
   # Public, read-only dashboards: anyone who can reach the page is a Viewer.
@@ -103,8 +104,18 @@ grafana:
           access: proxy
           url: http://fleet-vm:8428
           isDefault: true
-  sidecar:
-    dashboards:
-      enabled: true
-      label: grafana_dashboard
-      labelValue: "1"
+  # Dashboards are mounted from the fleet-dashboards ConfigMap as files.
+  # (The chart's sidecar can't be used: it calls the Kubernetes API, and
+  # its Python rejects argus's API certificate, which has no Authority Key
+  # Identifier.)
+  dashboardProviders:
+    dashboardproviders.yaml:
+      apiVersion: 1
+      providers:
+        - name: fleet
+          type: file
+          folder: ""
+          options:
+            path: /var/lib/grafana/dashboards/fleet
+  dashboardsConfigMaps:
+    fleet: fleet-dashboards
