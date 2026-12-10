@@ -158,9 +158,9 @@
         "type": "prometheus",
         "uid": "fleet"
       },
-      "description": "Everything currently wrong in the selected beamlines. Node problems are listed against every beamline with pods on that node. Thresholds: CPU or memory above 90%, disk (/ or /var) above 85%, any restart in the last hour.",
+      "description": "Everything currently wrong in the selected beamlines. Node problems are listed against every beamline with pods on that node. Thresholds: CPU or memory above 90%, disk (/ or /var) above 85%, any restart in the last hour. Sized for about 5 rows; the Beamline health tiles above are the at-a-glance signal.",
       "gridPos": {
-        "h": 10,
+        "h": 7,
         "w": 24,
         "x": 0,
         "y": 6
@@ -249,7 +249,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 16
+        "y": 13
       },
       "panels": [
         {
@@ -403,7 +403,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 17
+        "y": 14
       },
       "panels": [
         {
@@ -655,7 +655,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 18
+        "y": 15
       },
       "panels": []
     },
@@ -671,7 +671,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 19
+        "y": 16
       },
       "targets": [
         {
@@ -705,7 +705,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 19
+        "y": 16
       },
       "targets": [
         {
