@@ -14,7 +14,15 @@ federation:
   # Only these series are copied. Keep it narrow: everything matched is
   # stored centrally for the retention period.
   match:
+    # Pods and StatefulSets in beamline namespaces.
     - '{__name__=~"kube_pod_(info|owner|status_phase|container_info|container_status_restarts_total|container_status_ready)", namespace=~".+-beamline"}'
+    - '{__name__=~"kube_statefulset_(replicas|status_replicas_ready)", namespace=~".+-beamline"}'
+    # Nodes: one series per node (kube-state-metrics and the
+    # kube-prometheus-stack recording rules), not raw node-exporter series.
+    - '{__name__=~"kube_node_(info|role|spec_unschedulable)"}'
+    - 'kube_node_status_condition{condition="Ready", status="true"}'
+    - '{__name__=~"instance:node_(cpu_utilisation:rate5m|memory_utilisation:ratio|load1_per_cpu:ratio|num_cpu:sum)"}'
+    - '{__name__=~"node_filesystem_(avail|size)_bytes", job="node-exporter", mountpoint=~"/|/var"}'
     - '{__name__=~"blueapi_.+"}'
   clusters:
     - argus
@@ -57,6 +65,29 @@ federation:
     - k11
     - p38
     - p99
+
+# Science groups for the dashboards' Group filter, copied from argocd-monitor's
+# scripts/groups.yaml (2026-12-10). Doubtful placements are listed on
+# https://github.com/epics-containers/argocd-monitor/issues/92
+groups:
+  - name: Macromolecular Crystallography
+    namespaces: [i02-1-beamline, i02-2-beamline, i03-beamline, i04-beamline, i04-1-beamline, i23-beamline, i24-beamline]
+  - name: Crystallography
+    namespaces: [i11-beamline, i15-beamline, i15-1-beamline, i19-beamline]
+  - name: Imaging & Microscopy
+    namespaces: [i08-beamline, i12-beamline, i13-beamline, i13-1-beamline, i14-beamline, k11-beamline]
+  - name: Magnetic Materials
+    namespaces: [i06-beamline, i10-beamline, i16-beamline, i21-beamline]
+  - name: Soft Condensed Matter
+    namespaces: [b21-beamline, b22-beamline, b23-beamline, i22-beamline]
+  - name: Spectroscopy
+    namespaces: [b18-beamline, i18-beamline, i20-beamline, i20-1-beamline]
+  - name: Structures & Surfaces
+    namespaces: [i05-beamline, b07-beamline, b07-1-beamline, i07-beamline, i09-beamline]
+  - name: Biological Cryo-Imaging
+    namespaces: [b24-beamline]
+  - name: Test & Development
+    namespaces: [b01-1-beamline, b16-beamline, p21-beamline, p38-beamline, p45-beamline, p46-beamline, p47-beamline, p48-beamline, p49-beamline, p51-beamline, p99-beamline, t11-beamline]
 
 # Namespaced RBAC only, so the ArgoCD project needs no cluster-scoped rights.
 victoria-metrics-single:
