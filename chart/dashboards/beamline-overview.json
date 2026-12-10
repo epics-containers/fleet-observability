@@ -59,46 +59,6 @@
         "sort": 1
       },
       {
-        "name": "trend_range",
-        "label": "Trend range",
-        "type": "custom",
-        "description": "Time span of the trend graphs (nodes and beamlines). Applies while the dashboard time picker is relative (the default).",
-        "query": "1h,6h,24h,7d,30d",
-        "multi": false,
-        "includeAll": false,
-        "current": {
-          "text": "24h",
-          "value": "24h"
-        },
-        "options": [
-          {
-            "text": "1h",
-            "value": "1h",
-            "selected": false
-          },
-          {
-            "text": "6h",
-            "value": "6h",
-            "selected": false
-          },
-          {
-            "text": "24h",
-            "value": "24h",
-            "selected": true
-          },
-          {
-            "text": "7d",
-            "value": "7d",
-            "selected": false
-          },
-          {
-            "text": "30d",
-            "value": "30d",
-            "selected": false
-          }
-        ]
-      },
-      {
         "name": "ioc",
         "type": "constant",
         "hide": 2,
@@ -791,8 +751,7 @@
           "max": 1
         },
         "overrides": []
-      },
-      "timeFrom": "$trend_range"
+      }
     },
     {
       "id": 32,
@@ -826,8 +785,7 @@
           "max": 1
         },
         "overrides": []
-      },
-      "timeFrom": "$trend_range"
+      }
     },
     {
       "id": 50,
@@ -875,7 +833,6 @@
         },
         "overrides": []
       },
-      "timeFrom": "$trend_range",
       "description": "IOCs per beamline that should be running (replicas above 0) but have no ready pod."
     },
     {
@@ -911,7 +868,6 @@
         },
         "overrides": []
       },
-      "timeFrom": "$trend_range",
       "description": "Fraction used of each PersistentVolumeClaim in the selected beamlines."
     },
     {
@@ -959,7 +915,6 @@
             },
             "overrides": []
           },
-          "timeFrom": "$trend_range",
           "description": "Fraction used of the fuller of / and /var on each node."
         },
         {
@@ -995,7 +950,6 @@
             },
             "overrides": []
           },
-          "timeFrom": "$trend_range",
           "description": "1 minute load average divided by the number of CPUs. Above 1, work is queueing for CPU."
         }
       ]
@@ -1044,7 +998,6 @@
             },
             "overrides": []
           },
-          "timeFrom": "$trend_range",
           "description": "Bytes per second received on each node's physical network interfaces (5 minute average)."
         },
         {
@@ -1079,7 +1032,6 @@
             },
             "overrides": []
           },
-          "timeFrom": "$trend_range",
           "description": "Bytes per second sent on each node's physical network interfaces (5 minute average)."
         },
         {
@@ -1114,7 +1066,6 @@
             },
             "overrides": []
           },
-          "timeFrom": "$trend_range",
           "description": "Packets dropped per second, in and out, on each node's physical network interfaces (5 minute average)."
         }
       ]
