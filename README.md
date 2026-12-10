@@ -47,12 +47,14 @@ Both dashboards have a **Group** filter (one or more science groups, from
   A Versions bar chart counts the pods on each image tag, so old or dev
   builds stand out. The Pods table has one row per pod, problems first:
   beamline, version, status (Running, Not ready, or the pod phase),
-  restarts in 24h and in total, workload and pod. Click a pod to open it
-  in ArgoCD. A row below graphs restarts per hour for each pod over
-  the Trend range. argocd-monitor's scratch git columns are left out, as
-  there are no metrics for them. The Workload and Container dropdowns
-  default to blueapi (`.*-blueapi`, `blueapi`). All means no filter, and
-  a regex can be typed, so it works for any team's services.
+  restarts in 24h and in total, workload, pod and container. Click a pod
+  to open it in ArgoCD. A row below graphs restarts per hour for each pod
+  over the Trend range. argocd-monitor's scratch git columns are left
+  out, as there are no metrics for them. The Workload and Container
+  dropdowns default to blueapi (`.*-blueapi`, `blueapi`). All means no
+  filter, and a regex can be typed, so it works for any team's services.
+  Changing the Group or Beamline filter can reset a typed regex to the
+  first option in the list.
 
 ## Adding data
 
