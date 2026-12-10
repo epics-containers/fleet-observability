@@ -96,6 +96,12 @@ victoria-metrics-single:
   server:
     fullnameOverride: fleet-vm
     retentionPeriod: 90d
+    extraArgs:
+      # Dashboard queries with many beamlines selected expand to long regexes.
+      search.maxQueryLen: 65536
+      # Re-read the scrape config (fleet-scrape ConfigMap) when it changes;
+      # otherwise federation changes need a pod restart.
+      promscrape.configCheckInterval: 1m
     persistentVolume:
       enabled: true
       size: 20Gi
