@@ -16,5 +16,5 @@ metadata:
 data:
 {{- range $path, $_ := .Files.Glob "dashboards/*.json" }}
   {{ base $path }}: |-
-{{ $.Files.Get $path | replace "__FLEET_GROUPS__" $groupOptions | indent 4 }}
+{{ $.Files.Get $path | replace "__FLEET_GROUPS__" $groupOptions | replace "__ARGOCD_URL__" (trimSuffix "/" $.Values.argocdUrl) | indent 4 }}
 {{- end }}

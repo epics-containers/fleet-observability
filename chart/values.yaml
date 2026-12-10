@@ -66,6 +66,9 @@ federation:
     - p38
     - p99
 
+# ArgoCD address for the dashboards' "Open in ArgoCD" links.
+argocdUrl: https://argocd.diamond.ac.uk
+
 # Science groups for the dashboards' Group filter, copied from argocd-monitor's
 # scripts/groups.yaml (2026-12-10). Doubtful placements are listed on
 # https://github.com/epics-containers/argocd-monitor/issues/92
