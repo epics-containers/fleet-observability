@@ -29,6 +29,10 @@ argus-prometheus ───┘   every 60 s, +cluster label   (90 days)       (an
 
 Both dashboards have a **Group** filter (one or more science groups, from
 `groups` in `chart/values.yaml`, copied from argocd-monitor's group list).
+The graphs follow the dashboard time picker (default: the last 24h). The
+tables and tiles show the state at the end of the picker's range: now, by
+default, or a past moment if you pick an absolute range. Restarts (24h)
+is always the 24h before that point.
 
 - **Beamline overview**: one at-a-glance page of problems for a team's
   beamlines. Health tiles show the number of open issues per beamline. The
@@ -39,17 +43,15 @@ Both dashboards have a **Group** filter (one or more science groups, from
   full IOC list and the worker nodes, the Node CPU and memory graphs, the
   Beamline trends graphs (IOCs down, PersistentVolumeClaim usage), then
   collapsed rows for node disk and load and node network (in, out and
-  dropped packets). The **Trend range**
-  dropdown (1h to 30d, default 24h) sets the time span of the trend graphs
-  only. IOCs are the StatefulSets whose names follow the DLS device naming
+  dropped packets). IOCs are the StatefulSets whose names follow the DLS device naming
   pattern (`bl22i-mo-panda-01`).
 - **Fleet workloads**: Grafana's copy of argocd-monitor's /blueapi view.
   A Versions bar chart counts the pods on each image tag, so old or dev
   builds stand out. The Pods table has one row per pod, problems first:
   beamline, version, status (Running, Not ready, or the pod phase),
   restarts in 24h and in total, workload, pod and container. Click a pod
-  to open it in ArgoCD. A row below graphs restarts per hour for each pod
-  over the Trend range. argocd-monitor's scratch git columns are left
+  to open it in ArgoCD. A row below graphs restarts per hour for each pod.
+  argocd-monitor's scratch git columns are left
   out, as there are no metrics for them. The Workload and Container
   dropdowns default to blueapi (`.*-blueapi`, `blueapi`). All means no
   filter, and a regex can be typed, so it works for any team's services.
