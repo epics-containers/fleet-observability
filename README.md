@@ -61,4 +61,9 @@ Both dashboards have a **Group** filter (one or more science groups, from
 ```
 helm dependency build chart
 helm template test chart
+python3 .github/check_dashboards.py
 ```
+
+CI runs the same on every PR. Dashboard queries can only be tested from
+inside the DLS network; the `dls-cluster-metrics` skill in `.claude/skills/`
+says how.
