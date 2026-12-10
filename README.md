@@ -37,8 +37,9 @@ Both dashboards have a **Group** filter (one or more science groups, from
   nodes not ready, cordoned or over 90% CPU or memory or 85% disk, and
   clusters the store can't reach. Collapsed rows hold the full IOC list,
   the worker nodes and the CPU/memory trends. The **Trend range** dropdown
-  (1h to 30d, default 24h) sets the time span of the Node trends graphs only. IOCs are the StatefulSets
-  whose names follow the DLS device naming pattern (`bl22i-mo-panda-01`).
+  (1h to 30d, default 24h) sets the time span of the Node trends graphs
+  only. IOCs are the StatefulSets whose names follow the DLS device naming
+  pattern (`bl22i-mo-panda-01`).
 - **Fleet workloads**: one row per pod for workloads matching a regex
   (default `.*-blueapi`), with cluster, namespace, version (image tag),
   status and restarts, plus restart history and a federation health table.
