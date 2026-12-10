@@ -1,0 +1,110 @@
+# Clusters whose Prometheus the central store federates from. A cluster's
+# Prometheus is https://<hostTemplate with the name>, unless hostOverrides
+# names it. Every series pulled in gets a `cluster` label with the name.
+# The beamline list is every k8s-<name>-prometheus.diamond.ac.uk that
+# resolved on 2026-12-10; i22, b01-1 and argus were checked to serve
+# /federate without auth.
+federation:
+  hostTemplate: "k8s-%s-prometheus.diamond.ac.uk"
+  hostOverrides:
+    argus: argus-prometheus.diamond.ac.uk
+    pollux: pollux-prometheus.diamond.ac.uk
+  interval: 60s
+  timeout: 30s
+  # Only these series are copied. Keep it narrow: everything matched is
+  # stored centrally for the retention period.
+  match:
+    - '{__name__=~"kube_pod_(info|owner|status_phase|container_info|container_status_restarts_total|container_status_ready)", namespace=~".+-beamline"}'
+    - '{__name__=~"blueapi_.+"}'
+  clusters:
+    - argus
+    - pollux
+    - b01-1
+    - b07
+    - b07-1
+    - b16
+    - b18
+    - b21
+    - b22
+    - b23
+    - b24
+    - i02-1
+    - i02-2
+    - i03
+    - i04
+    - i04-1
+    - i05
+    - i06
+    - i07
+    - i08
+    - i09
+    - i10
+    - i11
+    - i12
+    - i13
+    - i13-1
+    - i14
+    - i15
+    - i16
+    - i18
+    - i19
+    - i20
+    - i20-1
+    - i21
+    - i22
+    - i23
+    - i24
+    - k11
+    - p38
+    - p99
+
+# Namespaced RBAC only, so the ArgoCD project needs no cluster-scoped rights.
+victoria-metrics-single:
+  rbac:
+    namespaced: true
+  server:
+    fullnameOverride: fleet-vm
+    retentionPeriod: 90d
+    persistentVolume:
+      enabled: true
+      size: 20Gi
+    scrape:
+      enabled: true
+      # Rendered by templates/scrape-configmap.yaml from `federation` above.
+      configMap: fleet-scrape
+
+grafana:
+  rbac:
+    namespaced: true
+  testFramework:
+    enabled: false
+  # Public, read-only dashboards: anyone who can reach the page is a Viewer.
+  grafana.ini:
+    server:
+      root_url: https://fleet-grafana.diamond.ac.uk
+    auth.anonymous:
+      enabled: true
+      org_role: Viewer
+  ingress:
+    enabled: true
+    # Placeholder: needs a DNS entry pointing at argus's ingress.
+    hosts:
+      - fleet-grafana.diamond.ac.uk
+  # Dashboards come from git (dashboards/), so nothing needs persisting.
+  persistence:
+    enabled: false
+  datasources:
+    datasources.yaml:
+      apiVersion: 1
+      datasources:
+        - name: Fleet
+          uid: fleet
+          type: prometheus
+          access: proxy
+          url: http://fleet-vm:8428
+          isDefault: true
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"

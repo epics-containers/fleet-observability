@@ -1,0 +1,12 @@
+apiVersion: v2
+name: fleet-observability
+description: Central Grafana and metrics store for every beamline cluster, fed by Prometheus federation
+type: application
+version: 0.1.0
+dependencies:
+  - name: grafana
+    version: 14.6.1
+    repository: https://grafana-community.github.io/helm-charts
+  - name: victoria-metrics-single
+    version: 0.52.0
+    repository: https://victoriametrics.github.io/helm-charts

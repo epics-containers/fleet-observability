@@ -1,0 +1,47 @@
+# fleet-observability
+
+A central Grafana, and a central metrics store behind it, covering every DLS
+beamline cluster. Use it for dashboards that compare beamlines side by side,
+such as which blueapi version each beamline runs, and how often it restarts.
+
+## How it works
+
+```
+k8s-i22-prometheus ─┐
+k8s-b01-1-prometheus├─ /federate (filtered) ──▶ VictoriaMetrics ──▶ Grafana
+argus-prometheus ───┘   every 60 s, +cluster label   (90 days)       (anonymous Viewer)
+```
+
+- Each cluster already runs kube-prometheus-stack. Its Prometheus answers
+  `/federate` without auth, so the central store copies a small, filtered
+  set of series from each one. The cluster owners don't need to change
+  anything.
+- `chart/values.yaml` sets which clusters are federated and which series are
+  copied (`federation.match`). Every series gets a `cluster` label.
+- Dashboards are JSON files in `chart/dashboards/`. Each becomes a ConfigMap
+  that Grafana's sidecar loads, so a dashboard change is a PR.
+- The chart is an umbrella over the upstream `grafana` (grafana-community)
+  and `victoria-metrics-single` charts, deployed by `argocd/application.yaml` to argus,
+  into the `argocd-monitor` namespace and ArgoCD project.
+
+## Dashboards
+
+- **Fleet workloads**: one row per pod for workloads matching a regex
+  (default `.*-blueapi`), with cluster, namespace, version (image tag),
+  status and restarts, plus restart history and a federation health table.
+  Change the Workload and Container boxes to use it for any team's services.
+
+## Adding data
+
+- **More Kubernetes series**: add them to `federation.match`.
+- **A service's own metrics**: the service exposes `/metrics`, and its
+  cluster's Prometheus scrapes it (a ServiceMonitor). Then add a match for
+  its series. `blueapi_.+` is already matched, ready for blueapi's scratch git
+  metrics.
+
+## Local check
+
+```
+helm dependency build chart
+helm template test chart
+```
