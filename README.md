@@ -43,10 +43,16 @@ Both dashboards have a **Group** filter (one or more science groups, from
   dropdown (1h to 30d, default 24h) sets the time span of the trend graphs
   only. IOCs are the StatefulSets whose names follow the DLS device naming
   pattern (`bl22i-mo-panda-01`).
-- **Fleet workloads**: one row per pod for workloads matching a regex
-  (default `.*-blueapi`), with cluster, namespace, version (image tag),
-  status and restarts, plus restart history and a federation health table.
-  Change the Workload and Container boxes to use it for any team's services.
+- **Fleet workloads**: Grafana's copy of argocd-monitor's /blueapi view.
+  A Versions bar chart counts the pods on each image tag, so old or dev
+  builds stand out. The Pods table has one row per pod, problems first:
+  beamline, version, status (Running, Not ready, or the pod phase),
+  restarts in 24h and in total, workload and pod. Click a pod to open it
+  in ArgoCD. A row below graphs restarts per hour for each pod over
+  the Trend range. argocd-monitor's scratch git columns are left out, as
+  there are no metrics for them. The Workload and Container dropdowns
+  default to blueapi (`.*-blueapi`, `blueapi`). All means no filter, and
+  a regex can be typed, so it works for any team's services.
 
 ## Adding data
 

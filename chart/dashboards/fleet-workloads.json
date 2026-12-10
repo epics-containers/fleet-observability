@@ -4,7 +4,7 @@
   "editable": false,
   "schemaVersion": 39,
   "time": {
-    "from": "now-7d",
+    "from": "now-24h",
     "to": "now"
   },
   "refresh": "5m",
@@ -32,84 +32,137 @@
         "options": []
       },
       {
-        "name": "cluster",
-        "label": "Cluster",
-        "type": "query",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "fleet"
-        },
-        "query": {
-          "query": "label_values(kube_pod_info, cluster)",
-          "refId": "cluster"
-        },
-        "definition": "label_values(kube_pod_info, cluster)",
-        "multi": true,
-        "includeAll": true,
-        "allValue": ".*",
-        "current": {
-          "text": "All",
-          "value": "$__all"
-        },
-        "refresh": 2,
-        "sort": 1
-      },
-      {
         "name": "namespace",
-        "label": "Namespace",
+        "label": "Beamline",
         "type": "query",
         "datasource": {
           "type": "prometheus",
           "uid": "fleet"
         },
         "query": {
-          "query": "label_values(kube_pod_info{cluster=~\"$cluster\", namespace=~\"${group:pipe}\"}, namespace)",
+          "query": "label_values(kube_pod_info{namespace=~\"${group:pipe}\"}, namespace)",
           "refId": "namespace"
         },
-        "definition": "label_values(kube_pod_info{cluster=~\"$cluster\", namespace=~\"${group:pipe}\"}, namespace)",
+        "definition": "label_values(kube_pod_info{namespace=~\"${group:pipe}\"}, namespace)",
         "multi": true,
         "includeAll": true,
         "allValue": ".+",
         "current": {
-          "text": "All",
-          "value": "$__all"
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
         },
         "refresh": 2,
         "sort": 1
       },
       {
+        "regex": "/owner_name=\"([^\"]+)\"/",
         "name": "workload",
-        "label": "Workload regex",
-        "type": "textbox",
-        "query": ".*-blueapi",
+        "label": "Workload",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "fleet"
+        },
+        "description": "Pods owned by these workloads (StatefulSet or ReplicaSet names). All means no filter. A regex can be typed; .*-blueapi (every beamline's blueapi) is listed as an option so it can be the default.",
+        "query": {
+          "query": "query_result(count by (owner_name) (kube_pod_owner{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}) or label_replace(vector(1), \"owner_name\", \".*-blueapi\", \"\", \"\"))",
+          "refId": "workload"
+        },
+        "definition": "query_result(count by (owner_name) (kube_pod_owner{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}) or label_replace(vector(1), \"owner_name\", \".*-blueapi\", \"\", \"\"))",
+        "multi": false,
+        "includeAll": true,
+        "allValue": ".*",
+        "allowCustomValue": true,
         "current": {
           "text": ".*-blueapi",
           "value": ".*-blueapi"
-        }
+        },
+        "refresh": 2,
+        "sort": 1
       },
       {
         "name": "container",
-        "label": "Container regex",
-        "type": "textbox",
-        "query": "blueapi",
+        "label": "Container",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "fleet"
+        },
+        "description": "Containers to show (version, readiness and restarts are per container). All means no filter; a regex can be typed.",
+        "query": {
+          "query": "label_values(kube_pod_container_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}, container)",
+          "refId": "container"
+        },
+        "definition": "label_values(kube_pod_container_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}, container)",
+        "multi": false,
+        "includeAll": true,
+        "allValue": ".*",
+        "allowCustomValue": true,
         "current": {
           "text": "blueapi",
           "value": "blueapi"
-        }
+        },
+        "refresh": 2,
+        "sort": 1
+      },
+      {
+        "name": "trend_range",
+        "label": "Trend range",
+        "type": "custom",
+        "description": "Time span of the restart history graph. Applies while the dashboard time picker is relative (the default).",
+        "query": "1h,6h,24h,7d,30d",
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "text": "24h",
+          "value": "24h"
+        },
+        "options": [
+          {
+            "text": "1h",
+            "value": "1h",
+            "selected": false
+          },
+          {
+            "text": "6h",
+            "value": "6h",
+            "selected": false
+          },
+          {
+            "text": "24h",
+            "value": "24h",
+            "selected": true
+          },
+          {
+            "text": "7d",
+            "value": "7d",
+            "selected": false
+          },
+          {
+            "text": "30d",
+            "value": "30d",
+            "selected": false
+          }
+        ]
       }
     ]
   },
   "panels": [
     {
       "id": 1,
-      "type": "table",
-      "title": "Pods",
+      "type": "bargauge",
+      "title": "Versions",
       "datasource": {
         "type": "prometheus",
         "uid": "fleet"
       },
+      "description": "Number of pods running each version (image tag) of the selected workloads and containers, most common first.",
       "gridPos": {
-        "h": 14,
+        "h": 7,
         "w": 24,
         "x": 0,
         "y": 0
@@ -121,43 +174,169 @@
             "type": "prometheus",
             "uid": "fleet"
           },
-          "expr": "label_replace((sum by (cluster, namespace, pod) (kube_pod_container_status_restarts_total{cluster=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"$container\"})\n* on (cluster, namespace, pod) group_left (owner_name)\n  max by (cluster, namespace, pod, owner_name) (kube_pod_owner{cluster=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", owner_name=~\"$workload\"})\n* on (cluster, namespace, pod) group_left (phase)\n  max by (cluster, namespace, pod, phase) (kube_pod_status_phase{cluster=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"} == 1)\n* on (cluster, namespace, pod) group_left (tag)\n  max by (cluster, namespace, pod, tag) (label_replace(kube_pod_container_info{cluster=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"$container\"}, \"tag\", \"$1\", \"image\", \".*:([^:/]+)$\"))), \"app\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{6,10}-[a-z0-9]{5}|-[0-9]+)\")",
+          "expr": "sort_desc(count by (tag) (max by (cluster, namespace, pod, container, tag) (label_replace(kube_pod_container_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}, \"tag\", \"$1\", \"image\", \".*:([^:/]+)$\"))\n  * on (cluster, namespace, pod) group_left () max by (cluster, namespace, pod) (kube_pod_owner{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", owner_name=~\"${workload:raw}\"})))",
           "instant": true,
+          "range": false,
+          "format": "time_series",
+          "legendFormat": "{{tag}}"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "valueMode": "text",
+        "namePlacement": "left",
+        "showUnfilled": false,
+        "sizing": "auto",
+        "minVizHeight": 10,
+        "maxVizHeight": 18
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "min": 0,
+          "noValue": "No pods match",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "Pods",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 7
+      },
+      "panels": []
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Pods",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fleet"
+      },
+      "description": "One row per pod (per container if Container matches several), problems first: not ready, not Running, or restarted in the last 24h, most restarts first. Status: Running (Running and the container is ready), Not ready (Running but the container is not ready), or the pod phase. Click a pod to open it in ArgoCD (best guess: the application named after the StatefulSet or Deployment). argocd-monitor's scratch git columns (repo, branch, commit, state) are left out: there are no metrics for them.",
+      "gridPos": {
+        "h": 16,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fleet"
+          },
+          "expr": "max by (cluster, namespace, pod, container) (kube_pod_container_status_restarts_total{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"})\n+ on (cluster, namespace, pod, container) group_left (beamline, app, owner_name, tag, status) (0 * (label_replace(label_replace((label_replace(0 * (max by (cluster, namespace, pod, container) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}) == 1 and on (cluster, namespace, pod) (max by (cluster, namespace, pod) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=\"Running\"}) == 1)), \"status\", \"Running\", \"\", \"\")\n  or label_replace(1 + (max by (cluster, namespace, pod, container) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}) == 0 and on (cluster, namespace, pod) (max by (cluster, namespace, pod) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=\"Running\"}) == 1)), \"status\", \"Not ready\", \"\", \"\")\n  or (0 * max by (cluster, namespace, pod, container) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}) + on (cluster, namespace, pod) group_left (status) label_replace((max by (cluster, namespace, pod, phase) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=~\"Pending|Failed|Unknown\"}) == 1), \"status\", \"$1\", \"phase\", \"(.+)\"))\n  or (0 * max by (cluster, namespace, pod, container) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}) + on (cluster, namespace, pod) group_left (status) label_replace(0 * (max by (cluster, namespace, pod, phase) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=~\"Succeeded\"}) == 1), \"status\", \"$1\", \"phase\", \"(.+)\")))\n* on (cluster, namespace, pod) group_left (owner_name) max by (cluster, namespace, pod, owner_name) (kube_pod_owner{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", owner_name=~\"${workload:raw}\"})\n* on (cluster, namespace, pod, container) group_left (tag) max by (cluster, namespace, pod, container, tag) (label_replace(kube_pod_container_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}, \"tag\", \"$1\", \"image\", \".*:([^:/]+)$\")), \"beamline\", \"$1\", \"namespace\", \"(.+)-beamline\"), \"app\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{6,10}-[a-z0-9]{5}|-[0-9]+)\")))",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fleet"
+          },
+          "expr": "round(max by (cluster, namespace, pod, container) (increase(kube_pod_container_status_restarts_total{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}[24h])))\n+ on (cluster, namespace, pod, container) group_left (beamline, app, owner_name, tag, status) (0 * (label_replace(label_replace((label_replace(0 * (max by (cluster, namespace, pod, container) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}) == 1 and on (cluster, namespace, pod) (max by (cluster, namespace, pod) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=\"Running\"}) == 1)), \"status\", \"Running\", \"\", \"\")\n  or label_replace(1 + (max by (cluster, namespace, pod, container) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}) == 0 and on (cluster, namespace, pod) (max by (cluster, namespace, pod) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=\"Running\"}) == 1)), \"status\", \"Not ready\", \"\", \"\")\n  or (0 * max by (cluster, namespace, pod, container) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}) + on (cluster, namespace, pod) group_left (status) label_replace((max by (cluster, namespace, pod, phase) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=~\"Pending|Failed|Unknown\"}) == 1), \"status\", \"$1\", \"phase\", \"(.+)\"))\n  or (0 * max by (cluster, namespace, pod, container) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}) + on (cluster, namespace, pod) group_left (status) label_replace(0 * (max by (cluster, namespace, pod, phase) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=~\"Succeeded\"}) == 1), \"status\", \"$1\", \"phase\", \"(.+)\")))\n* on (cluster, namespace, pod) group_left (owner_name) max by (cluster, namespace, pod, owner_name) (kube_pod_owner{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", owner_name=~\"${workload:raw}\"})\n* on (cluster, namespace, pod, container) group_left (tag) max by (cluster, namespace, pod, container, tag) (label_replace(kube_pod_container_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}, \"tag\", \"$1\", \"image\", \".*:([^:/]+)$\")), \"beamline\", \"$1\", \"namespace\", \"(.+)-beamline\"), \"app\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{6,10}-[a-z0-9]{5}|-[0-9]+)\")))",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fleet"
+          },
+          "expr": "1000000 * (label_replace(label_replace((label_replace(0 * (max by (cluster, namespace, pod, container) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}) == 1 and on (cluster, namespace, pod) (max by (cluster, namespace, pod) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=\"Running\"}) == 1)), \"status\", \"Running\", \"\", \"\")\n  or label_replace(1 + (max by (cluster, namespace, pod, container) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}) == 0 and on (cluster, namespace, pod) (max by (cluster, namespace, pod) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=\"Running\"}) == 1)), \"status\", \"Not ready\", \"\", \"\")\n  or (0 * max by (cluster, namespace, pod, container) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}) + on (cluster, namespace, pod) group_left (status) label_replace((max by (cluster, namespace, pod, phase) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=~\"Pending|Failed|Unknown\"}) == 1), \"status\", \"$1\", \"phase\", \"(.+)\"))\n  or (0 * max by (cluster, namespace, pod, container) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}) + on (cluster, namespace, pod) group_left (status) label_replace(0 * (max by (cluster, namespace, pod, phase) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=~\"Succeeded\"}) == 1), \"status\", \"$1\", \"phase\", \"(.+)\")))\n* on (cluster, namespace, pod) group_left (owner_name) max by (cluster, namespace, pod, owner_name) (kube_pod_owner{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", owner_name=~\"${workload:raw}\"})\n* on (cluster, namespace, pod, container) group_left (tag) max by (cluster, namespace, pod, container, tag) (label_replace(kube_pod_container_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}, \"tag\", \"$1\", \"image\", \".*:([^:/]+)$\")), \"beamline\", \"$1\", \"namespace\", \"(.+)-beamline\"), \"app\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{6,10}-[a-z0-9]{5}|-[0-9]+)\"))\n+ (round(max by (cluster, namespace, pod, container) (increase(kube_pod_container_status_restarts_total{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}[24h])))\n+ on (cluster, namespace, pod, container) group_left (beamline, app, owner_name, tag, status) (0 * (label_replace(label_replace((label_replace(0 * (max by (cluster, namespace, pod, container) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}) == 1 and on (cluster, namespace, pod) (max by (cluster, namespace, pod) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=\"Running\"}) == 1)), \"status\", \"Running\", \"\", \"\")\n  or label_replace(1 + (max by (cluster, namespace, pod, container) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}) == 0 and on (cluster, namespace, pod) (max by (cluster, namespace, pod) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=\"Running\"}) == 1)), \"status\", \"Not ready\", \"\", \"\")\n  or (0 * max by (cluster, namespace, pod, container) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}) + on (cluster, namespace, pod) group_left (status) label_replace((max by (cluster, namespace, pod, phase) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=~\"Pending|Failed|Unknown\"}) == 1), \"status\", \"$1\", \"phase\", \"(.+)\"))\n  or (0 * max by (cluster, namespace, pod, container) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}) + on (cluster, namespace, pod) group_left (status) label_replace(0 * (max by (cluster, namespace, pod, phase) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=~\"Succeeded\"}) == 1), \"status\", \"$1\", \"phase\", \"(.+)\")))\n* on (cluster, namespace, pod) group_left (owner_name) max by (cluster, namespace, pod, owner_name) (kube_pod_owner{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", owner_name=~\"${workload:raw}\"})\n* on (cluster, namespace, pod, container) group_left (tag) max by (cluster, namespace, pod, container, tag) (label_replace(kube_pod_container_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}, \"tag\", \"$1\", \"image\", \".*:([^:/]+)$\")), \"beamline\", \"$1\", \"namespace\", \"(.+)-beamline\"), \"app\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{6,10}-[a-z0-9]{5}|-[0-9]+)\"))))",
+          "instant": true,
+          "range": false,
           "format": "table"
         }
       ],
       "transformations": [
         {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "beamline",
+                "desc": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Value #C",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true,
-              "job": true,
-              "instance": true
+              "cluster": true,
+              "Value #C": true
             },
             "indexByName": {
-              "cluster": 0,
-              "namespace": 1,
-              "owner_name": 2,
-              "pod": 3,
-              "tag": 4,
-              "phase": 5,
-              "Value": 6
+              "beamline": 0,
+              "tag": 1,
+              "status": 2,
+              "Value #B": 3,
+              "Value #A": 4,
+              "owner_name": 5,
+              "pod": 6,
+              "container": 7,
+              "namespace": 8,
+              "app": 9
             },
             "renameByName": {
-              "cluster": "Cluster",
-              "namespace": "Namespace",
+              "beamline": "Beamline",
+              "tag": "Version",
+              "status": "Status",
+              "Value #B": "Restarts (24h)",
+              "Value #A": "Restarts (total)",
               "owner_name": "Workload",
               "pod": "Pod",
-              "tag": "Version",
-              "phase": "Status",
-              "Value": "Restarts"
+              "container": "Container"
             }
           }
         }
       ],
       "fieldConfig": {
-        "defaults": {},
+        "defaults": {
+          "noValue": "No pods match"
+        },
         "overrides": [
           {
             "matcher": {
@@ -181,19 +360,25 @@
                         "color": "green",
                         "index": 0
                       },
+                      "Not ready": {
+                        "color": "red",
+                        "index": 1
+                      },
+                      "Pending": {
+                        "color": "orange",
+                        "index": 2
+                      },
+                      "Failed": {
+                        "color": "red",
+                        "index": 3
+                      },
+                      "Unknown": {
+                        "color": "orange",
+                        "index": 4
+                      },
                       "Succeeded": {
                         "color": "blue",
-                        "index": 1
-                      }
-                    }
-                  },
-                  {
-                    "type": "regex",
-                    "options": {
-                      "pattern": ".*",
-                      "result": {
-                        "color": "red",
-                        "index": 2
+                        "index": 5
                       }
                     }
                   }
@@ -204,7 +389,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Restarts"
+              "options": "Restarts (24h)"
             },
             "properties": [
               {
@@ -238,6 +423,18 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "namespace"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "app"
             },
             "properties": [
@@ -257,7 +454,7 @@
                 "id": "links",
                 "value": [
                   {
-                    "title": "Open in ArgoCD (best guess: the application named after the workload)",
+                    "title": "Open in ArgoCD (best guess: the application named after the StatefulSet or Deployment)",
                     "targetBlank": true,
                     "url": "__ARGOCD_URL__/applications/${__data.fields.namespace}/${__data.fields.app}?resource=&node=%2FPod%2F${__data.fields.namespace}%2F${__data.fields.pod}%2F0"
                   }
@@ -269,27 +466,36 @@
       },
       "options": {
         "showHeader": true,
-        "sortBy": [
-          {
-            "displayName": "Cluster",
-            "desc": false
-          }
-        ]
+        "cellHeight": "sm"
       }
     },
     {
-      "id": 2,
+      "id": 20,
+      "type": "row",
+      "title": "Restart history",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "panels": []
+    },
+    {
+      "id": 21,
       "type": "timeseries",
       "title": "Restarts per hour",
       "datasource": {
         "type": "prometheus",
         "uid": "fleet"
       },
+      "description": "Container restarts in the hour before each point, one line per pod. The Trend range dropdown sets the time span.",
       "gridPos": {
-        "h": 9,
-        "w": 16,
+        "h": 10,
+        "w": 24,
         "x": 0,
-        "y": 14
+        "y": 25
       },
       "targets": [
         {
@@ -298,92 +504,35 @@
             "type": "prometheus",
             "uid": "fleet"
           },
-          "legendFormat": "{{cluster}} {{pod}}",
-          "expr": "sum by (cluster, pod) (increase(kube_pod_container_status_restarts_total{cluster=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"$container\", pod=~\"$workload-.*\"}[1h])) > 0"
-        }
-      ]
-    },
-    {
-      "id": 3,
-      "type": "table",
-      "title": "Federation status",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "fleet"
-      },
-      "description": "Whether the central store reached each cluster's Prometheus on its last scrape.",
-      "gridPos": {
-        "h": 9,
-        "w": 8,
-        "x": 16,
-        "y": 14
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fleet"
-          },
-          "expr": "up{job=\"federate\"}",
-          "instant": true,
-          "format": "table"
-        }
-      ],
-      "transformations": [
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Time": true,
-              "job": true,
-              "instance": true,
-              "__name__": true
-            },
-            "renameByName": {
-              "cluster": "Cluster",
-              "Value": "Up"
-            }
-          }
+          "expr": "sum by (pod) (max by (cluster, namespace, pod, container) (increase(kube_pod_container_status_restarts_total{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"${container:raw}\"}[1h]))\n  and on (cluster, namespace, pod) max by (cluster, namespace, pod) (kube_pod_owner{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", owner_name=~\"${workload:raw}\"}))",
+          "legendFormat": "{{pod}}"
         }
       ],
       "fieldConfig": {
-        "defaults": {},
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Up"
-            },
-            "properties": [
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "0": {
-                        "text": "down",
-                        "color": "red"
-                      },
-                      "1": {
-                        "text": "up",
-                        "color": "green"
-                      }
-                    }
-                  }
-                ]
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-background"
-                }
-              }
-            ]
-          }
-        ]
-      }
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true,
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "timeFrom": "$trend_range"
     }
   ]
 }
