@@ -18,8 +18,9 @@ argus-prometheus ───┘   every 60 s, +cluster label   (90 days)       (an
   anything.
 - `chart/values.yaml` sets which clusters are federated and which series are
   copied (`federation.match`). Every series gets a `cluster` label.
-- Dashboards are JSON files in `chart/dashboards/`. Each becomes a ConfigMap
-  that Grafana's sidecar loads, so a dashboard change is a PR.
+- Dashboards are JSON files in `chart/dashboards/`. They go into one
+  ConfigMap that Grafana mounts and loads as files, so a dashboard change is
+  a PR.
 - The chart is an umbrella over the upstream `grafana` (grafana-community)
   and `victoria-metrics-single` charts, deployed by `argocd/application.yaml` to argus,
   into the `argocd-monitor` namespace and ArgoCD project.
