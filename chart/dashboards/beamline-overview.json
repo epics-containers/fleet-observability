@@ -59,6 +59,46 @@
         "sort": 1
       },
       {
+        "name": "trend_range",
+        "label": "Trend range",
+        "type": "custom",
+        "description": "Time span of the Node trends graphs. Applies while the dashboard time picker is relative (the default).",
+        "query": "1h,6h,24h,7d,30d",
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "text": "24h",
+          "value": "24h"
+        },
+        "options": [
+          {
+            "text": "1h",
+            "value": "1h",
+            "selected": false
+          },
+          {
+            "text": "6h",
+            "value": "6h",
+            "selected": false
+          },
+          {
+            "text": "24h",
+            "value": "24h",
+            "selected": true
+          },
+          {
+            "text": "7d",
+            "value": "7d",
+            "selected": false
+          },
+          {
+            "text": "30d",
+            "value": "30d",
+            "selected": false
+          }
+        ]
+      },
+      {
         "name": "ioc",
         "type": "constant",
         "hide": 2,
@@ -691,7 +731,8 @@
           "max": 1
         },
         "overrides": []
-      }
+      },
+      "timeFrom": "$trend_range"
     },
     {
       "id": 32,
@@ -725,7 +766,8 @@
           "max": 1
         },
         "overrides": []
-      }
+      },
+      "timeFrom": "$trend_range"
     }
   ]
 }
