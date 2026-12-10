@@ -36,9 +36,10 @@ Both dashboards have a **Group** filter (one or more science groups, from
   Pending/Failed/Unknown or not ready, restarts in the last hour, worker
   nodes not ready, cordoned or over 90% CPU or memory or 85% disk, and
   clusters the store can't reach. Below that come collapsed rows for the
-  full IOC list and the worker nodes, the Node CPU and memory graphs, then
-  collapsed rows for node disk and load, node network (in, out and dropped
-  packets) and beamline trends (IOCs down, PersistentVolumeClaim usage). The **Trend range**
+  full IOC list and the worker nodes, the Node CPU and memory graphs, the
+  Beamline trends graphs (IOCs down, PersistentVolumeClaim usage), then
+  collapsed rows for node disk and load and node network (in, out and
+  dropped packets). The **Trend range**
   dropdown (1h to 30d, default 24h) sets the time span of the trend graphs
   only. IOCs are the StatefulSets whose names follow the DLS device naming
   pattern (`bl22i-mo-panda-01`).
