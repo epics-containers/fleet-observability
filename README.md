@@ -53,8 +53,9 @@ Both dashboards have a **Group** filter (one or more science groups, from
 - **More Kubernetes series**: add them to `federation.match`.
 - **A service's own metrics**: the service exposes `/metrics`, and its
   cluster's Prometheus scrapes it (a ServiceMonitor). Then add a match for
-  its series. `blueapi_.+` is already matched, ready for blueapi's scratch git
-  metrics.
+  its series. `blueapi_.+` is already matched, but blueapi has no metrics
+  yet. Its first ones are pushed over OTLP, not scraped, so they will not
+  arrive through federation without collector work.
 
 ## Local check
 

@@ -21,9 +21,10 @@ need no auth from inside the DLS network. Query them with `curl
 Thanos:
 
 - **Sources:** list them with `GET /api/v1/stores`. There is one sidecar
-  per beamline cluster's Prometheus replica, plus `labs`, a central
-  Prometheus (`prometheus_instance="central-thanos"`, its own pods and
-  node-exporter only) and a long-term store.
+  per beamline cluster's Prometheus replica, and one for the `labs`
+  cluster (`prometheus_instance="k8s-labs"`). Separately, there is a
+  central Prometheus (`prometheus_instance="central-thanos"`, its own pods
+  and node-exporter only) and a long-term store.
 - **Duplicates:** clusters with two Prometheus replicas are merged by
   default (`dedup=true`). Pass `dedup=false` only to see the replicas.
 - **Other labels:** `prometheus_instance` (`k8s-<beamline>`) and
@@ -78,6 +79,8 @@ cannot reach pollux's Prometheus directly; argus can.
 1. Take the `expr` from the dashboard JSON. Substitute the template
    variables yourself: `${namespace:pipe}` with `.+-beamline`,
    `${group:pipe}` with `.+`, and `$ioc` with the `ioc` constant's `query`.
+   Fleet workloads also uses `$cluster` (use `.+`), and `$workload` and
+   `$container` (use their defaults, `.*-blueapi` and `blueapi`).
    Leave `$1` (label_replace captures) alone.
 2. Run it against Thanos, renaming `cluster` to `prometheus_beamline`, to
    see real data for every beamline cluster, including series not federated
