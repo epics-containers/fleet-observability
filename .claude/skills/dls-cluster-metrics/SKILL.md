@@ -79,8 +79,8 @@ cannot reach pollux's Prometheus directly; argus can.
 1. Take the `expr` from the dashboard JSON. Substitute the template
    variables yourself: `${namespace:pipe}` with `.+-beamline`,
    `${group:pipe}` with `.+`, and `$ioc` with the `ioc` constant's `query`.
-   Fleet workloads also uses `$cluster` (use `.+`), and `$workload` and
-   `$container` (use their defaults, `.*-blueapi` and `blueapi`).
+   Fleet workloads also uses `${workload:raw}` and `${container:raw}`
+   (use their defaults, `.*-blueapi` and `blueapi`, or `.*` for All).
    Leave `$1` (label_replace captures) alone.
 2. Run it against Thanos, renaming `cluster` to `prometheus_beamline`, to
    see real data for every beamline cluster, including series not federated
