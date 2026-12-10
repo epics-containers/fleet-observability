@@ -32,6 +32,24 @@
         "options": []
       },
       {
+        "name": "group",
+        "label": "Group",
+        "type": "custom",
+        "query": "__FLEET_GROUPS__",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".+-beamline",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": []
+      },
+      {
         "name": "cluster",
         "label": "Cluster",
         "type": "query",
@@ -74,7 +92,8 @@
           "value": "$__all"
         },
         "refresh": 2,
-        "sort": 1
+        "sort": 1,
+        "allValue": ".+"
       },
       {
         "name": "workload",

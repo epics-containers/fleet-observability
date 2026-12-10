@@ -2,3 +2,4 @@ chart/charts/
 chart/Chart.lock
 _claude/
 .claude/worktrees/
+*.kubeconfig

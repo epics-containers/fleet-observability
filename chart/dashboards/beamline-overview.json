@@ -46,6 +46,7 @@
         "definition": "label_values(kube_pod_info{namespace=~\"${group:pipe}\"}, namespace)",
         "multi": true,
         "includeAll": true,
+        "allValue": ".+",
         "current": {
           "text": [
             "All"
@@ -89,7 +90,7 @@
             "type": "prometheus",
             "uid": "fleet"
           },
-          "expr": "sum by (beamline) (label_replace(count by (cluster, namespace) ((max by (cluster, namespace, object, issue) (label_replace(label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", statefulset=~\"$ioc\"}) > 0), \"object\", \"$1\", \"statefulset\", \"(.+)\"), \"issue\", \"IOC down\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(max by (cluster, namespace, pod, phase) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", phase=~\"Pending|Failed|Unknown\"} == 1), \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Pod $1\", \"phase\", \"(.+)\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace((max by (cluster, namespace, pod) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\"}) == 0) and on (cluster, namespace, pod) (max by (cluster, namespace, pod) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", phase=\"Running\"}) == 1), \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Running but not ready\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(sum by (cluster, namespace, pod) (increase(kube_pod_container_status_restarts_total{namespace=~\"${namespace:pipe}\"}[1h])) >= 1, \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Restarted in the last hour\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (kube_node_status_condition{condition=\"Ready\", status=\"true\"}) == 0), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node not ready\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (kube_node_spec_unschedulable) == 1), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node cordoned\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(instance:node_cpu_utilisation:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.9), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node CPU above 90%\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(instance:node_memory_utilisation:ratio, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.9), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node memory above 90%\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(1 - node_filesystem_avail_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"} / node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"}, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.85), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node disk above 85%\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, namespace) (last_over_time(kube_pod_info{namespace=~\"${namespace:pipe}\"}[1d]))\n  and on (cluster) (up{job=\"federate\"} == 0), \"object\", \"$1\", \"cluster\", \"(.+)\"), \"issue\", \"Cluster unreachable (data is stale)\", \"\", \"\")))), \"beamline\", \"$1\", \"namespace\", \"(.+)-beamline\"))\nor sum by (beamline) (label_replace(0 * count by (namespace) (last_over_time(kube_pod_info{namespace=~\"${namespace:pipe}\"}[1d])), \"beamline\", \"$1\", \"namespace\", \"(.+)-beamline\"))",
+          "expr": "sum by (beamline) (label_replace(count by (cluster, namespace) ((max by (cluster, namespace, object, issue) (label_replace(label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0), \"object\", \"$1\", \"statefulset\", \"(.+)\"), \"issue\", \"IOC down\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(max by (cluster, namespace, pod, phase) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=~\"Pending|Failed|Unknown\"} == 1), \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Pod $1\", \"phase\", \"(.+)\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace((max by (cluster, namespace, pod) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}) == 0) and on (cluster, namespace, pod) (max by (cluster, namespace, pod) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=\"Running\"}) == 1), \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Running but not ready\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(sum by (cluster, namespace, pod) (increase(kube_pod_container_status_restarts_total{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}[1h])) >= 1, \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Restarted in the last hour\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (kube_node_status_condition{condition=\"Ready\", status=\"true\"}) == 0), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node not ready\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (kube_node_spec_unschedulable) == 1), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node cordoned\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(instance:node_cpu_utilisation:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.9), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node CPU above 90%\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(instance:node_memory_utilisation:ratio, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.9), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node memory above 90%\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(1 - node_filesystem_avail_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"} / node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"}, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.85), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node disk above 85%\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, namespace) (last_over_time(kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}[1d]))\n  and on (cluster) (up{job=\"federate\"} == 0), \"object\", \"$1\", \"cluster\", \"(.+)\"), \"issue\", \"Cluster unreachable (data is stale)\", \"\", \"\")))), \"beamline\", \"$1\", \"namespace\", \"(.+)-beamline\"))\nor sum by (beamline) (label_replace(0 * count by (namespace) (last_over_time(kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}[1d])), \"beamline\", \"$1\", \"namespace\", \"(.+)-beamline\"))",
           "instant": true,
           "range": false,
           "format": "time_series",
@@ -137,6 +138,19 @@
       }
     },
     {
+      "id": 40,
+      "type": "row",
+      "title": "Issues",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "panels": []
+    },
+    {
       "id": 2,
       "type": "table",
       "title": "Issues",
@@ -149,7 +163,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 5
+        "y": 6
       },
       "targets": [
         {
@@ -158,7 +172,7 @@
             "type": "prometheus",
             "uid": "fleet"
           },
-          "expr": "(max by (cluster, namespace, object, issue) (label_replace(label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", statefulset=~\"$ioc\"}) > 0), \"object\", \"$1\", \"statefulset\", \"(.+)\"), \"issue\", \"IOC down\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(max by (cluster, namespace, pod, phase) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", phase=~\"Pending|Failed|Unknown\"} == 1), \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Pod $1\", \"phase\", \"(.+)\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace((max by (cluster, namespace, pod) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\"}) == 0) and on (cluster, namespace, pod) (max by (cluster, namespace, pod) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", phase=\"Running\"}) == 1), \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Running but not ready\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(sum by (cluster, namespace, pod) (increase(kube_pod_container_status_restarts_total{namespace=~\"${namespace:pipe}\"}[1h])) >= 1, \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Restarted in the last hour\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (kube_node_status_condition{condition=\"Ready\", status=\"true\"}) == 0), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node not ready\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (kube_node_spec_unschedulable) == 1), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node cordoned\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(instance:node_cpu_utilisation:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.9), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node CPU above 90%\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(instance:node_memory_utilisation:ratio, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.9), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node memory above 90%\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(1 - node_filesystem_avail_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"} / node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"}, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.85), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node disk above 85%\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, namespace) (last_over_time(kube_pod_info{namespace=~\"${namespace:pipe}\"}[1d]))\n  and on (cluster) (up{job=\"federate\"} == 0), \"object\", \"$1\", \"cluster\", \"(.+)\"), \"issue\", \"Cluster unreachable (data is stale)\", \"\", \"\")))",
+          "expr": "(max by (cluster, namespace, object, issue) (label_replace(label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0), \"object\", \"$1\", \"statefulset\", \"(.+)\"), \"issue\", \"IOC down\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(max by (cluster, namespace, pod, phase) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=~\"Pending|Failed|Unknown\"} == 1), \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Pod $1\", \"phase\", \"(.+)\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace((max by (cluster, namespace, pod) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}) == 0) and on (cluster, namespace, pod) (max by (cluster, namespace, pod) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=\"Running\"}) == 1), \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Running but not ready\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(sum by (cluster, namespace, pod) (increase(kube_pod_container_status_restarts_total{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}[1h])) >= 1, \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Restarted in the last hour\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (kube_node_status_condition{condition=\"Ready\", status=\"true\"}) == 0), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node not ready\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (kube_node_spec_unschedulable) == 1), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node cordoned\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(instance:node_cpu_utilisation:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.9), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node CPU above 90%\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(instance:node_memory_utilisation:ratio, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.9), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node memory above 90%\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(1 - node_filesystem_avail_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"} / node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"}, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.85), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node disk above 85%\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, namespace) (last_over_time(kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}[1d]))\n  and on (cluster) (up{job=\"federate\"} == 0), \"object\", \"$1\", \"cluster\", \"(.+)\"), \"issue\", \"Cluster unreachable (data is stale)\", \"\", \"\")))",
           "instant": true,
           "range": false,
           "format": "table"
@@ -217,6 +231,7 @@
       },
       "options": {
         "showHeader": true,
+        "cellHeight": "sm",
         "sortBy": [
           {
             "displayName": "Beamline",
@@ -234,7 +249,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 15
+        "y": 16
       },
       "panels": [
         {
@@ -247,7 +262,7 @@
           },
           "description": "StatefulSets named like an IOC (the hidden ioc variable). State: Running (a ready pod), Stopped (scaled to 0), Down (should run but no ready pod).",
           "gridPos": {
-            "h": 12,
+            "h": 50,
             "w": 24,
             "x": 0,
             "y": 0
@@ -259,7 +274,7 @@
                 "type": "prometheus",
                 "uid": "fleet"
               },
-              "expr": "((((max by (cluster, namespace, statefulset) (label_replace(kube_pod_container_status_restarts_total{namespace=~\"${namespace:pipe}\", pod=~\"($ioc)-[0-9]+\"}, \"statefulset\", \"$1\", \"pod\", \"(.+)-[0-9]+\"))) * on (cluster, namespace, statefulset) group_left (state) (label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", statefulset=~\"$ioc\"}) > 0, \"state\", \"Running\", \"\", \"\")\nor label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", statefulset=~\"$ioc\"}) == 0, \"state\", \"Stopped\", \"\", \"\")\nor label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", statefulset=~\"$ioc\"}) > 0), \"state\", \"Down\", \"\", \"\")))\nor on (cluster, namespace, statefulset) (0 * (label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", statefulset=~\"$ioc\"}) > 0, \"state\", \"Running\", \"\", \"\")\nor label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", statefulset=~\"$ioc\"}) == 0, \"state\", \"Stopped\", \"\", \"\")\nor label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", statefulset=~\"$ioc\"}) > 0), \"state\", \"Down\", \"\", \"\")))) * on (cluster, namespace, statefulset) group_left (tag) (max by (cluster, namespace, statefulset, tag) (label_replace(label_replace(kube_pod_container_info{namespace=~\"${namespace:pipe}\", container=~\"$ioc\"}, \"statefulset\", \"$1\", \"pod\", \"(.+)-[0-9]+\"), \"tag\", \"$1\", \"image\", \".*:([^:/]+)$\"))))\nor on (cluster, namespace, statefulset) (((max by (cluster, namespace, statefulset) (label_replace(kube_pod_container_status_restarts_total{namespace=~\"${namespace:pipe}\", pod=~\"($ioc)-[0-9]+\"}, \"statefulset\", \"$1\", \"pod\", \"(.+)-[0-9]+\"))) * on (cluster, namespace, statefulset) group_left (state) (label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", statefulset=~\"$ioc\"}) > 0, \"state\", \"Running\", \"\", \"\")\nor label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", statefulset=~\"$ioc\"}) == 0, \"state\", \"Stopped\", \"\", \"\")\nor label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", statefulset=~\"$ioc\"}) > 0), \"state\", \"Down\", \"\", \"\")))\nor on (cluster, namespace, statefulset) (0 * (label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", statefulset=~\"$ioc\"}) > 0, \"state\", \"Running\", \"\", \"\")\nor label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", statefulset=~\"$ioc\"}) == 0, \"state\", \"Stopped\", \"\", \"\")\nor label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", statefulset=~\"$ioc\"}) > 0), \"state\", \"Down\", \"\", \"\"))))",
+              "expr": "((((max by (cluster, namespace, statefulset) (label_replace(kube_pod_container_status_restarts_total{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", pod=~\"($ioc)-[0-9]+\"}, \"statefulset\", \"$1\", \"pod\", \"(.+)-[0-9]+\"))) * on (cluster, namespace, statefulset) group_left (state) (label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0, \"state\", \"Running\", \"\", \"\")\nor label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) == 0, \"state\", \"Stopped\", \"\", \"\")\nor label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0), \"state\", \"Down\", \"\", \"\")))\nor on (cluster, namespace, statefulset) (0 * (label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0, \"state\", \"Running\", \"\", \"\")\nor label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) == 0, \"state\", \"Stopped\", \"\", \"\")\nor label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0), \"state\", \"Down\", \"\", \"\")))) * on (cluster, namespace, statefulset) group_left (tag) (max by (cluster, namespace, statefulset, tag) (label_replace(label_replace(kube_pod_container_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"$ioc\"}, \"statefulset\", \"$1\", \"pod\", \"(.+)-[0-9]+\"), \"tag\", \"$1\", \"image\", \".*:([^:/]+)$\"))))\nor on (cluster, namespace, statefulset) (((max by (cluster, namespace, statefulset) (label_replace(kube_pod_container_status_restarts_total{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", pod=~\"($ioc)-[0-9]+\"}, \"statefulset\", \"$1\", \"pod\", \"(.+)-[0-9]+\"))) * on (cluster, namespace, statefulset) group_left (state) (label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0, \"state\", \"Running\", \"\", \"\")\nor label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) == 0, \"state\", \"Stopped\", \"\", \"\")\nor label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0), \"state\", \"Down\", \"\", \"\")))\nor on (cluster, namespace, statefulset) (0 * (label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0, \"state\", \"Running\", \"\", \"\")\nor label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) == 0, \"state\", \"Stopped\", \"\", \"\")\nor label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0), \"state\", \"Down\", \"\", \"\"))))",
               "instant": true,
               "range": false,
               "format": "table"
@@ -368,6 +383,7 @@
           },
           "options": {
             "showHeader": true,
+            "cellHeight": "sm",
             "sortBy": [
               {
                 "displayName": "State",
@@ -387,7 +403,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 16
+        "y": 17
       },
       "panels": [
         {
@@ -400,7 +416,7 @@
           },
           "description": "Non control-plane nodes running at least one pod of the selected beamlines. On shared clusters (argus, pollux) a node also runs other beamlines' pods. Disk is the fuller of / and /var.",
           "gridPos": {
-            "h": 10,
+            "h": 16,
             "w": 24,
             "x": 0,
             "y": 0
@@ -412,7 +428,7 @@
                 "type": "prometheus",
                 "uid": "fleet"
               },
-              "expr": "count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"}",
+              "expr": "count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"}",
               "instant": true,
               "range": false,
               "format": "table"
@@ -423,7 +439,7 @@
                 "type": "prometheus",
                 "uid": "fleet"
               },
-              "expr": "max by (cluster, node) (kube_node_status_condition{condition=\"Ready\", status=\"true\"})\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+              "expr": "max by (cluster, node) (kube_node_status_condition{condition=\"Ready\", status=\"true\"})\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
               "instant": true,
               "range": false,
               "format": "table"
@@ -434,7 +450,7 @@
                 "type": "prometheus",
                 "uid": "fleet"
               },
-              "expr": "max by (cluster, node) (kube_node_spec_unschedulable)\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+              "expr": "max by (cluster, node) (kube_node_spec_unschedulable)\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
               "instant": true,
               "range": false,
               "format": "table"
@@ -445,7 +461,7 @@
                 "type": "prometheus",
                 "uid": "fleet"
               },
-              "expr": "max by (cluster, node) (label_replace(instance:node_cpu_utilisation:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+              "expr": "max by (cluster, node) (label_replace(instance:node_cpu_utilisation:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
               "instant": true,
               "range": false,
               "format": "table"
@@ -456,7 +472,7 @@
                 "type": "prometheus",
                 "uid": "fleet"
               },
-              "expr": "max by (cluster, node) (label_replace(instance:node_memory_utilisation:ratio, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+              "expr": "max by (cluster, node) (label_replace(instance:node_memory_utilisation:ratio, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
               "instant": true,
               "range": false,
               "format": "table"
@@ -467,7 +483,7 @@
                 "type": "prometheus",
                 "uid": "fleet"
               },
-              "expr": "max by (cluster, node) (label_replace(1 - node_filesystem_avail_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"} / node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"}, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+              "expr": "max by (cluster, node) (label_replace(1 - node_filesystem_avail_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"} / node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"}, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
               "instant": true,
               "range": false,
               "format": "table"
@@ -619,6 +635,7 @@
           },
           "options": {
             "showHeader": true,
+            "cellHeight": "sm",
             "sortBy": [
               {
                 "displayName": "Cluster",
@@ -638,7 +655,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 17
+        "y": 18
       },
       "panels": [
         {
@@ -662,7 +679,7 @@
                 "type": "prometheus",
                 "uid": "fleet"
               },
-              "expr": "max by (cluster, node) (label_replace(instance:node_cpu_utilisation:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+              "expr": "max by (cluster, node) (label_replace(instance:node_cpu_utilisation:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
               "legendFormat": "{{cluster}} {{node}}"
             }
           ],
@@ -696,7 +713,7 @@
                 "type": "prometheus",
                 "uid": "fleet"
               },
-              "expr": "max by (cluster, node) (label_replace(instance:node_memory_utilisation:ratio, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+              "expr": "max by (cluster, node) (label_replace(instance:node_memory_utilisation:ratio, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
               "legendFormat": "{{cluster}} {{node}}"
             }
           ],
