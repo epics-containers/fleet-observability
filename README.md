@@ -27,6 +27,17 @@ argus-prometheus ───┘   every 60 s, +cluster label   (90 days)       (an
 
 ## Dashboards
 
+Both dashboards have a **Group** filter (one or more science groups, from
+`groups` in `chart/values.yaml`, copied from argocd-monitor's group list).
+
+- **Beamline overview**: one at-a-glance page of problems for a team's
+  beamlines. Health tiles show the number of open issues per beamline. The
+  Issues table lists only what is wrong: IOCs down, pods
+  Pending/Failed/Unknown or not ready, restarts in the last hour, worker
+  nodes not ready, cordoned or over 90% CPU or memory or 85% disk, and
+  clusters the store can't reach. Collapsed rows hold the full IOC list,
+  the worker nodes and the CPU/memory trends. IOCs are the StatefulSets
+  whose names follow the DLS device naming pattern (`bl22i-mo-panda-01`).
 - **Fleet workloads**: one row per pod for workloads matching a regex
   (default `.*-blueapi`), with cluster, namespace, version (image tag),
   status and restarts, plus restart history and a federation health table.
