@@ -121,7 +121,7 @@
             "type": "prometheus",
             "uid": "fleet"
           },
-          "expr": "sum by (cluster, namespace, pod) (kube_pod_container_status_restarts_total{cluster=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"$container\"})\n* on (cluster, namespace, pod) group_left (owner_name)\n  max by (cluster, namespace, pod, owner_name) (kube_pod_owner{cluster=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", owner_name=~\"$workload\"})\n* on (cluster, namespace, pod) group_left (phase)\n  max by (cluster, namespace, pod, phase) (kube_pod_status_phase{cluster=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"} == 1)\n* on (cluster, namespace, pod) group_left (tag)\n  max by (cluster, namespace, pod, tag) (label_replace(kube_pod_container_info{cluster=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"$container\"}, \"tag\", \"$1\", \"image\", \".*:([^:/]+)$\"))",
+          "expr": "label_replace((sum by (cluster, namespace, pod) (kube_pod_container_status_restarts_total{cluster=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"$container\"})\n* on (cluster, namespace, pod) group_left (owner_name)\n  max by (cluster, namespace, pod, owner_name) (kube_pod_owner{cluster=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", owner_name=~\"$workload\"})\n* on (cluster, namespace, pod) group_left (phase)\n  max by (cluster, namespace, pod, phase) (kube_pod_status_phase{cluster=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"} == 1)\n* on (cluster, namespace, pod) group_left (tag)\n  max by (cluster, namespace, pod, tag) (label_replace(kube_pod_container_info{cluster=~\"$cluster\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"$container\"}, \"tag\", \"$1\", \"image\", \".*:([^:/]+)$\"))), \"app\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{6,10}-[a-z0-9]{5}|-[0-9]+)\")",
           "instant": true,
           "format": "table"
         }
@@ -232,6 +232,36 @@
                 "value": {
                   "type": "color-text"
                 }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "app"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pod"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open in ArgoCD (best guess: the application named after the workload)",
+                    "targetBlank": true,
+                    "url": "__ARGOCD_URL__/applications/${__data.fields.namespace}/${__data.fields.app}?resource=&node=%2FPod%2F${__data.fields.namespace}%2F${__data.fields.pod}%2F0"
+                  }
+                ]
               }
             ]
           }
