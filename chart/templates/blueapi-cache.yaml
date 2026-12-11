@@ -71,7 +71,7 @@ spec:
       containers:
         - name: nginx
           # The unprivileged image runs as uid 101 and keeps its pid and
-          # temp files in /tmp.
+          # temp files in /tmp (an emptyDir: the root filesystem is read-only).
           image: {{ $b.cacheImage }}
           ports:
             - name: http
@@ -79,15 +79,31 @@ spec:
           readinessProbe:
             tcpSocket:
               port: http
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
           securityContext:
             allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+            readOnlyRootFilesystem: true
             runAsNonRoot: true
+            runAsUser: 101
+            runAsGroup: 101
+            seccompProfile:
+              type: RuntimeDefault
           volumeMounts:
             - name: config
               mountPath: /etc/nginx/conf.d/default.conf
               subPath: default.conf
             - name: cache
               mountPath: /cache
+            - name: tmp
+              mountPath: /tmp
       volumes:
         - name: config
           configMap:
@@ -95,3 +111,6 @@ spec:
         - name: cache
           emptyDir:
             sizeLimit: 50Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 10Mi
