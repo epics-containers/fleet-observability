@@ -70,14 +70,17 @@ cannot reach pollux's Prometheus directly; argus can.
 - **Volumes:** `kubelet_volume_stats_{used,capacity}_bytes`. `namespace` is
   the claim's namespace, so beamline namespace filters work.
 - **blueapi scratch repos:** only in this repo's store, not Thanos or the
-  clusters. The store's `blueapi` job reads each beamline in
-  `blueapi.targets` through prometheus-json-exporter, not federation:
+  clusters. The store's `blueapi` job reads every beamline in
+  `blueapi.targets` (all known blueapi hosts) through an nginx cache and
+  prometheus-json-exporter, not federation:
   `blueapi_scratch_repo_dirty{beamline, namespace, repo, remote, ref}`
   (0 clean, 1 tracked files changed; `repo` is the distribution name, such
   as `dls-dodal`; `ref` is the branch, or the HEAD SHA when detached),
   `blueapi_scratch_enabled`, and `up{job="blueapi"}` (1: a 2xx reply; 0:
-  none, e.g. down or a login required). Up with no repo series means the
-  reply wasn't the expected JSON. No `cluster` label. Every 5 minutes, so use
+  none, e.g. a login required, no ingress, or down). Failures are cached
+  for 6 hours, so `up` 0 can lag a beamline opening, or outlast an outage,
+  by up to that. Up with no repo series means the reply wasn't the
+  expected JSON. Remotes have any `user:token@` stripped. No `cluster` label. Every 5 minutes, so use
   `last_over_time(...[10m])` if an instant query comes back empty.
 - **blueapi's own metrics:** none yet. Its first metrics
   (blueapi#1768, open in December 2026) are pushed

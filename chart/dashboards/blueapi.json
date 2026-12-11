@@ -54,10 +54,10 @@
           "uid": "fleet"
         },
         "query": {
-          "query": "label_values(up{job=\"blueapi\", namespace=~\"${group:pipe}\"}, namespace)",
+          "query": "label_values(kube_pod_container_info{container=\"blueapi\", namespace=~\"${group:pipe}\"}, namespace)",
           "refId": "namespace"
         },
-        "definition": "label_values(up{job=\"blueapi\", namespace=~\"${group:pipe}\"}, namespace)",
+        "definition": "label_values(kube_pod_container_info{container=\"blueapi\", namespace=~\"${group:pipe}\"}, namespace)",
         "multi": true,
         "includeAll": true,
         "allValue": ".+",
@@ -83,9 +83,9 @@
         "type": "prometheus",
         "uid": "fleet"
       },
-      "description": "One row per beamline whose blueapi scratch area is read (blueapi.targets in the chart's values.yaml; only beamlines whose endpoint is open are listed). Problems first. Endpoint, read every 5 minutes: Up is a 2xx reply; Up with Repos - means the reply wasn't the expected JSON. Down: no 2xx reply (blueapi down, or a login now required). Version: the blueapi image tag. Repos and Dirty: scratch repos, and those with changed tracked files. Click a beamline for its pods and restarts in Fleet workloads.",
+      "description": "One row per beamline running blueapi (its <beamline>-blueapi-0 pod), most dirty repos first. Version: the blueapi image tag. Endpoint: whether /api/v1/python_environment answers without a login. Open: a 2xx reply at the last read (every 5 minutes); Open with Repos - means the reply wasn't the expected JSON. Not open: a login is required (blueapi before blueapi#1829, or oauth2-proxy without a skip rule), there is no ingress, or blueapi is down; a failure is re-checked every 6 hours, so an open beamline whose blueapi was briefly down can show Not open until then. -: not probed (not in blueapi.targets in the chart's values.yaml). Repos and Dirty: scratch repos, and those with changed tracked files, for open endpoints only. Click a beamline for its pods and restarts in Fleet workloads.",
       "gridPos": {
-        "h": 10,
+        "h": 18,
         "w": 24,
         "x": 0,
         "y": 0
@@ -97,7 +97,7 @@
             "type": "prometheus",
             "uid": "fleet"
           },
-          "expr": "max by (beamline, namespace) (up{job=\"blueapi\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"})",
+          "expr": "max by (beamline, namespace, tag) (label_replace(label_replace(kube_pod_container_info{container=\"blueapi\", pod=~\".+-blueapi-0\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}, \"beamline\", \"$1\", \"pod\", \"(.+)-blueapi-0\"), \"tag\", \"$1\", \"image\", \".*:([^:/]+)$\"))",
           "instant": true,
           "range": false,
           "format": "table"
@@ -108,7 +108,7 @@
             "type": "prometheus",
             "uid": "fleet"
           },
-          "expr": "max by (beamline, tag) (label_replace(label_replace(kube_pod_container_info{container=\"blueapi\", pod=~\".+-blueapi-0\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}, \"beamline\", \"$1\", \"pod\", \"(.+)-blueapi-0\"), \"tag\", \"$1\", \"image\", \".*:([^:/]+)$\"))\n  and on (beamline) max by (beamline, namespace) (up{job=\"blueapi\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"})",
+          "expr": "max by (beamline) (up{job=\"blueapi\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"})",
           "instant": true,
           "range": false,
           "format": "table"
@@ -167,17 +167,6 @@
           }
         },
         {
-          "id": "sortBy",
-          "options": {
-            "sort": [
-              {
-                "field": "Value #A",
-                "desc": false
-              }
-            ]
-          }
-        },
-        {
           "id": "organize",
           "options": {
             "excludeByName": {
@@ -186,20 +175,20 @@
               "Time 2": true,
               "Time 3": true,
               "Time 4": true,
-              "Value #B": true
+              "Value #A": true
             },
             "indexByName": {
               "beamline": 0,
-              "Value #A": 1,
-              "tag": 2,
+              "tag": 1,
+              "Value #B": 2,
               "Value #C": 3,
               "Value #D": 4,
               "namespace": 5
             },
             "renameByName": {
               "beamline": "Beamline",
-              "Value #A": "Endpoint",
               "tag": "Version",
+              "Value #B": "Endpoint",
               "Value #C": "Repos",
               "Value #D": "Dirty"
             }
@@ -220,7 +209,7 @@
               {
                 "id": "custom.cellOptions",
                 "value": {
-                  "type": "color-background"
+                  "type": "color-text"
                 }
               },
               {
@@ -230,12 +219,12 @@
                     "type": "value",
                     "options": {
                       "0": {
-                        "text": "Down",
-                        "color": "red",
+                        "text": "Not open",
+                        "color": "#8e8e8e",
                         "index": 0
                       },
                       "1": {
-                        "text": "Up",
+                        "text": "Open",
                         "color": "green",
                         "index": 1
                       }
@@ -319,12 +308,12 @@
         "type": "prometheus",
         "uid": "fleet"
       },
-      "description": "One row per repo in each beamline's blueapi scratch area, dirty first. Repo is the Python distribution name (dls-dodal, not the dodal directory). Branch / commit is the checked-out branch, or the HEAD commit when detached. State: dirty when tracked files have changed (untracked files don't count). Click a remote to open it.",
+      "description": "One row per repo in each beamline's blueapi scratch area, dirty first. Only beamlines whose endpoint is Open have rows. Repo is the Python distribution name (dls-dodal, not the dodal directory). Branch / commit is the checked-out branch, or the HEAD commit when detached. State: dirty when tracked files have changed (untracked files don't count). Click a remote to open it.",
       "gridPos": {
         "h": 14,
         "w": 24,
         "x": 0,
-        "y": 10
+        "y": 18
       },
       "targets": [
         {
@@ -482,7 +471,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 24
+        "y": 32
       },
       "panels": [
         {
@@ -498,7 +487,7 @@
             "h": 10,
             "w": 24,
             "x": 0,
-            "y": 25
+            "y": 33
           },
           "targets": [
             {
