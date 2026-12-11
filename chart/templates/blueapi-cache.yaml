@@ -2,6 +2,24 @@
        caches only failed probes (json_exporter's 503) for
        blueapi.failureCacheTime, so a closed blueapi host is asked a few
        times a day rather than every scrape. Successes are never cached. */}}
+{{- /* Replaces the image's nginx.conf. worker_processes is pinned to 1:
+       the image's "auto" starts one worker per node CPU (about 90 on
+       argus), which overruns the memory limit. pid and temp files go to
+       the /tmp emptyDir, as the root filesystem is read-only. */}}
+{{- define "fleet.blueapiCacheMain" -}}
+worker_processes 1;
+pid /tmp/nginx.pid;
+events { worker_connections 1024; }
+http {
+    proxy_temp_path /tmp/proxy_temp;
+    client_body_temp_path /tmp/client_temp;
+    fastcgi_temp_path /tmp/fastcgi_temp;
+    uwsgi_temp_path /tmp/uwsgi_temp;
+    scgi_temp_path /tmp/scgi_temp;
+    access_log /dev/stdout;
+    include /etc/nginx/conf.d/*.conf;
+}
+{{- end }}
 {{- define "fleet.blueapiCacheConf" -}}
 proxy_cache_path /cache levels=1:2 keys_zone=blueapi:1m max_size=10m
                  inactive={{ .Values.blueapi.failureCacheTime }} use_temp_path=off;
@@ -30,6 +48,8 @@ metadata:
   labels:
     app.kubernetes.io/part-of: {{ .Chart.Name }}
 data:
+  nginx.conf: |
+{{ include "fleet.blueapiCacheMain" . | indent 4 }}
   default.conf: |
 {{ include "fleet.blueapiCacheConf" . | indent 4 }}
 ---
@@ -65,7 +85,7 @@ spec:
         app.kubernetes.io/part-of: {{ .Chart.Name }}
       annotations:
         # Restart nginx when its config changes.
-        checksum/config: {{ include "fleet.blueapiCacheConf" . | sha256sum }}
+        checksum/config: {{ print (include "fleet.blueapiCacheMain" .) (include "fleet.blueapiCacheConf" .) | sha256sum }}
     spec:
       automountServiceAccountToken: false
       containers:
@@ -83,8 +103,9 @@ spec:
             requests:
               cpu: 10m
               memory: 16Mi
+            # The namespace's LimitRange allows a limit at most 10x the request.
             limits:
-              cpu: 200m
+              cpu: 100m
               memory: 64Mi
           securityContext:
             allowPrivilegeEscalation: false
@@ -97,6 +118,9 @@ spec:
             seccompProfile:
               type: RuntimeDefault
           volumeMounts:
+            - name: config
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
             - name: config
               mountPath: /etc/nginx/conf.d/default.conf
               subPath: default.conf
