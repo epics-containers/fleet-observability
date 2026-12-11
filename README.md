@@ -22,7 +22,9 @@ argus-prometheus ───┘   every 60 s, +cluster label   (90 days)       (an
   ConfigMap that Grafana mounts and loads as files, so a dashboard change is
   a PR. Fleet workloads is a classic dashboard. Beamline overview is a v2
   dashboard resource (`apiVersion: dashboard.grafana.app/v2`), because only
-  v2 can hide a panel that has no data. It is `editable: false`, so click
+  v2 can hide a row. The Issues table's query is repeated in the hidden
+  `issues` variable that decides whether the row shows: keep the two the
+  same. The dashboard is `editable: false`, so click
   "Make editable" in Grafana first, edit it, then use
   Export > "V2 Resource" (or copy the JSON from the save dialog) and paste
   it into the file. Keep only `name` under `metadata`, and put back the
@@ -45,7 +47,7 @@ is always the 24h before that point.
   Issues table lists only what is wrong: IOCs down, pods
   Pending/Failed/Unknown or not ready, restarts in the last hour, worker
   nodes not ready, cordoned or over 90% CPU or memory or 85% disk, and
-  clusters the store can't reach. When nothing is wrong the Issues table
+  clusters the store can't reach. When nothing is wrong the Issues row
   disappears, leaving no gap. Below that come collapsed rows for the
   full IOC list and the worker nodes, the Node CPU and memory graphs, the
   Beamline trends graphs (IOCs down, PersistentVolumeClaim usage), then
