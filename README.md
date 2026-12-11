@@ -54,7 +54,7 @@ is always the 24h before that point.
   collapsed rows for node disk and load and node network (in, out and
   dropped packets). IOCs are the StatefulSets whose names follow the DLS device naming
   pattern (`bl22i-mo-panda-01`).
-- **Fleet workloads**: Grafana's copy of argocd-monitor's /blueapi view.
+- **Fleet workloads**: the pods part of argocd-monitor's /blueapi view.
   A Versions bar chart counts the pods on each image tag, so old or dev
   builds stand out. The Pods table has one row per pod, problems first:
   beamline, version, status (Running, Not ready, or the pod phase),
@@ -66,9 +66,10 @@ is always the 24h before that point.
   filter, and a regex can be typed, so it works for any team's services.
   Changing the Group or Beamline filter can reset a typed regex to the
   first option in the list.
-- **blueapi**: the scratch repos of each beamline's blueapi, as in
-  argocd-monitor's /blueapi view. The Beamlines table shows whether the
-  endpoint answers (Up/Down), the blueapi version, and the number of
+- **blueapi**: the scratch repos part of argocd-monitor's /blueapi view.
+  The Beamlines table shows the endpoint (Up: a 2xx reply; Up with Repos
+  `-` means the reply wasn't the expected JSON; Down: no reply or a login
+  required), the blueapi version, and the number of
   scratch repos and dirty ones; click a beamline for its pods in Fleet
   workloads. The Scratch repos table has one row per repo: branch (or
   commit when detached), clean or dirty (tracked files only), and remote.

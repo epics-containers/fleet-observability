@@ -83,7 +83,7 @@
         "type": "prometheus",
         "uid": "fleet"
       },
-      "description": "One row per beamline whose blueapi scratch area is read (blueapi.targets in the chart's values.yaml; only beamlines whose endpoint is open are listed). Endpoint: Up when blueapi answered with JSON at the last read, every 5 minutes. Down: a listed beamline's endpoint didn't answer with JSON (blueapi down, or a login now required). Version: the blueapi image tag. Repos and Dirty: scratch repos, and those with changed tracked files. Click a beamline for its pods and restarts in Fleet workloads.",
+      "description": "One row per beamline whose blueapi scratch area is read (blueapi.targets in the chart's values.yaml; only beamlines whose endpoint is open are listed). Problems first. Endpoint, read every 5 minutes: Up is a 2xx reply; Up with Repos - means the reply wasn't the expected JSON. Down: no 2xx reply (blueapi down, or a login now required). Version: the blueapi image tag. Repos and Dirty: scratch repos, and those with changed tracked files. Click a beamline for its pods and restarts in Fleet workloads.",
       "gridPos": {
         "h": 10,
         "w": 24,
@@ -162,6 +162,17 @@
               {
                 "field": "Value #D",
                 "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Value #A",
+                "desc": false
               }
             ]
           }

@@ -32,7 +32,13 @@ victoria-metrics-single:
     scrape:
       configMap: fleet-test-scrape
 
+prometheus-json-exporter:
+  fullnameOverride: fleet-test-json-exporter
+
 grafana:
+  # Anonymous users are Editors anyway; fixed so upgrades don't regenerate
+  # the admin Secret and restart Grafana.
+  adminPassword: admin
   grafana.ini:
     server:
       root_url: http://localhost:3000

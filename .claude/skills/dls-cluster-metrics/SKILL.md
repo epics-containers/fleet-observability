@@ -75,11 +75,12 @@ cannot reach pollux's Prometheus directly; argus can.
   `blueapi_scratch_repo_dirty{beamline, namespace, repo, remote, ref}`
   (0 clean, 1 tracked files changed; `repo` is the distribution name, such
   as `dls-dodal`; `ref` is the branch, or the HEAD SHA when detached),
-  `blueapi_scratch_enabled`, and `up{job="blueapi"}` (0: the endpoint did
-  not answer with JSON). No `cluster` label. Every 5 minutes, so use
+  `blueapi_scratch_enabled`, and `up{job="blueapi"}` (1: a 2xx reply; 0:
+  none, e.g. down or a login required). Up with no repo series means the
+  reply wasn't the expected JSON. No `cluster` label. Every 5 minutes, so use
   `last_over_time(...[10m])` if an instant query comes back empty.
 - **blueapi's own metrics:** none yet. Its first metrics
-  (DiamondLightSource/blueapi PR 1768, open in December 2026) are pushed
+  (blueapi#1768, open in December 2026) are pushed
   over OTLP, not scraped, so they will not appear under
   `prometheus_beamline` without collector work.
 

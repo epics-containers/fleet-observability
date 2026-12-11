@@ -49,7 +49,7 @@ data:
           - source_labels: [__param_target]
             target_label: instance
           - target_label: __address__
-            replacement: fleet-json-exporter:7979
+            replacement: {{ .Values.namePrefix }}-json-exporter:7979
         metric_relabel_configs:
           # version is "<remote> @<branch or HEAD sha>".
           - source_labels: [version]

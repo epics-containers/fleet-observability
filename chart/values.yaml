@@ -77,19 +77,20 @@ federation:
 
 # blueapi scratch repos, for the blueapi dashboard. The store scrapes each
 # beamline's /api/v1/python_environment?source=scratch (open without a login
-# from blueapi_#1829) through prometheus-json-exporter, giving
+# from blueapi#1829) through prometheus-json-exporter, giving
 # blueapi_scratch_repo_dirty{beamline, namespace, repo, remote, ref} (1 =
 # tracked files changed) and blueapi_scratch_enabled. These series come from
 # this scrape, not federation: the `blueapi_.+` match above is for blueapi's
 # own metrics on each cluster, which only shares the name prefix.
 # Only beamlines whose endpoint is open are listed, so every beamline here
-# should be Up; one that stops answering with JSON shows as Down.
+# should be Up. Down: no 2xx reply (blueapi down, or a login now required).
+# Up with no repos: a 2xx reply that wasn't the expected JSON.
 blueapi:
   interval: 5m
   urlTemplate: "https://%s-blueapi.diamond.ac.uk/api/v1/python_environment?source=scratch"
   # Key: the <key>-blueapi.diamond.ac.uk host; value: its namespace (not
   # always <key>-beamline). Add a beamline once it runs a blueapi release with
-  # blueapi_#1829 and, where oauth2-proxy is in front, skips auth for
+  # blueapi#1829 and, where oauth2-proxy is in front, skips auth for
   # GET /api/v1/python_environment.
   targets:
     p47: p47-beamline
@@ -142,8 +143,8 @@ victoria-metrics-single:
       configMap: fleet-scrape
 
 # Turns blueapi's JSON into metrics for the `blueapi` scrape job
-# (templates/scrape-configmap.yaml), which reaches it by this fullnameOverride
-# on port 7979: change both together.
+# (templates/scrape-configmap.yaml), which reaches it as
+# <namePrefix>-json-exporter:7979, so fullnameOverride must match namePrefix.
 prometheus-json-exporter:
   fullnameOverride: fleet-json-exporter
   # It never calls the Kubernetes API.
