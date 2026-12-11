@@ -22,7 +22,8 @@ argus-prometheus ───┘   every 60 s, +cluster label   (90 days)       (an
   ConfigMap that Grafana mounts and loads as files, so a dashboard change is
   a PR. Fleet workloads is a classic dashboard. Beamline overview is a v2
   dashboard resource (`apiVersion: dashboard.grafana.app/v2`), because only
-  v2 can hide a panel that has no data: edit it in Grafana, then use
+  v2 can hide a panel that has no data. It is `editable: false`, so click
+  "Make editable" in Grafana first, edit it, then use
   Export > "V2 Resource" (or copy the JSON from the save dialog) and paste
   it into the file. Keep only `name` under `metadata`, and put back the
   `__FLEET_GROUPS__` and `__ARGOCD_URL__` placeholders.
