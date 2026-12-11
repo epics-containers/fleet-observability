@@ -5,7 +5,8 @@ catch the usual hand-editing mistakes here: invalid JSON, a duplicate
 dashboard uid, duplicate panel ids, and a data source other than the
 chart's one (uid "fleet"). A file is either a classic (v1) dashboard or a
 v2 Dashboard resource ({"apiVersion": "dashboard.grafana.app/v2", ...});
-in a v2 one every panel the layout places must exist and be placed once.
+in a v2 one every panel the layout places must exist and be placed once,
+and the hidden `issues` variable must repeat the Issues table's query.
 """
 
 import json
@@ -64,6 +65,13 @@ def check_v2(path, dashboard, errors):
             errors.append(f"{path}: layout places {name!r}, which is not in elements")
         elif refs[name] != 1:
             errors.append(f"{path}: element {name!r} placed {refs[name]} times")
+    # The hidden `issues` variable, which hides the Issues row, repeats the table's query.
+    tables = [e["spec"] for e in elements.values() if e["spec"].get("title") == "Issues"]
+    wanted = ["query_result(count(" + q["spec"]["query"]["spec"]["expr"].replace("\n", " ") + "))"
+              for t in tables for q in t["data"]["spec"]["queries"]]
+    for var in spec.get("variables", []):
+        if var["spec"]["name"] == "issues" and [var["spec"]["query"]["spec"]["query"]] != wanted:
+            errors.append(f"{path}: the issues variable's query differs from the Issues table's")
     ids = [e.get("spec", {}).get("id") for e in elements.values()]
     return dashboard.get("metadata", {}).get("name"), ids
 
