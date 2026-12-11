@@ -1,3 +1,11 @@
+# Prefix for the ConfigMaps this chart renders itself (<prefix>-scrape,
+# <prefix>-dashboards) and for the json-exporter address the scrape job uses
+# (<prefix>-json-exporter). Subchart names can't follow it, so set these by
+# hand to match (see values-test.yaml): prometheus-json-exporter.fullnameOverride,
+# victoria-metrics-single.server.scrape.configMap, grafana.dashboardsConfigMaps.fleet,
+# and the Fleet datasource URL (victoria-metrics-single.server.fullnameOverride).
+namePrefix: fleet
+
 # Clusters whose Prometheus the central store federates from. A cluster's
 # Prometheus is https://<hostTemplate with the name>, unless hostOverrides
 # names it. Every series pulled in gets a `cluster` label with the name.
@@ -70,6 +78,26 @@ federation:
     - p38
     - p99
 
+# blueapi scratch repos, for the blueapi dashboard. The store scrapes each
+# beamline's /api/v1/python_environment?source=scratch (open without a login
+# from blueapi#1829) through prometheus-json-exporter, giving
+# blueapi_scratch_repo_dirty{beamline, namespace, repo, remote, ref} (1 =
+# tracked files changed) and blueapi_scratch_enabled. These series come from
+# this scrape, not federation: the `blueapi_.+` match above is for blueapi's
+# own metrics on each cluster, which only shares the name prefix.
+# Only beamlines whose endpoint is open are listed, so every beamline here
+# should be Up. Down: no 2xx reply (blueapi down, or a login now required).
+# Up with no repos: a 2xx reply that wasn't the expected JSON.
+blueapi:
+  interval: 5m
+  urlTemplate: "https://%s-blueapi.diamond.ac.uk/api/v1/python_environment?source=scratch"
+  # Key: the <key>-blueapi.diamond.ac.uk host; value: its namespace (not
+  # always <key>-beamline). Add a beamline once it runs a blueapi release with
+  # blueapi#1829 and, where oauth2-proxy is in front, skips auth for
+  # GET /api/v1/python_environment.
+  targets:
+    p47: p47-beamline
+
 # ArgoCD address for the dashboards' "Open in ArgoCD" links.
 argocdUrl: https://argocd.diamond.ac.uk
 
@@ -116,6 +144,39 @@ victoria-metrics-single:
       enabled: true
       # Rendered by templates/scrape-configmap.yaml from `federation` above.
       configMap: fleet-scrape
+
+# Turns blueapi's JSON into metrics for the `blueapi` scrape job
+# (templates/scrape-configmap.yaml), which reaches it as
+# <namePrefix>-json-exporter:7979, so fullnameOverride must match namePrefix.
+prometheus-json-exporter:
+  fullnameOverride: fleet-json-exporter
+  # It never calls the Kubernetes API.
+  serviceAccount:
+    create: false
+  configuration:
+    config: |
+      modules:
+        blueapi:
+          http_client_config:
+            # A login redirect must fail the probe (up = 0), not be followed
+            # to the login page.
+            follow_redirects: false
+          metrics:
+            # One series per scratch repo: blueapi_scratch_repo_dirty
+            # (<name>_<values key>). is_dirty is a JSON bool, read as 1/0.
+            - name: blueapi_scratch
+              type: object
+              path: '{.installed_packages[*]}'
+              help: blueapi scratch repo; 1 when tracked files have changed
+              labels:
+                repo: '{.name}'
+                # "<remote> @<branch or HEAD sha>"; the scrape job splits it.
+                version: '{.version}'
+              values:
+                repo_dirty: '{.is_dirty}'
+            - name: blueapi_scratch_enabled
+              path: '{.scratch_enabled}'
+              help: 1 when blueapi has a scratch area
 
 grafana:
   # No sidecar, so Grafana needs no Kubernetes API access.

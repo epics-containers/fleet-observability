@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: fleet-scrape
+  name: {{ .Values.namePrefix }}-scrape
   labels:
     app.kubernetes.io/part-of: {{ .Chart.Name }}
 data:
@@ -27,3 +27,38 @@ data:
             labels:
               cluster: {{ . | quote }}
           {{- end }}
+      {{- $b := .Values.blueapi }}
+      # blueapi scratch repos, read through prometheus-json-exporter. The
+      # exporter's series carry only repo and version, so the target's
+      # beamline and namespace labels can't clash (honor_labels stays off).
+      - job_name: blueapi
+        scrape_interval: {{ $b.interval }}
+        metrics_path: /probe
+        params:
+          module: [blueapi]
+        static_configs:
+          {{- range $name, $ns := $b.targets }}
+          - targets: [{{ printf $b.urlTemplate $name | quote }}]
+            labels:
+              beamline: {{ $name | quote }}
+              namespace: {{ $ns | quote }}
+          {{- end }}
+        relabel_configs:
+          - source_labels: [__address__]
+            target_label: __param_target
+          - source_labels: [__param_target]
+            target_label: instance
+          - target_label: __address__
+            replacement: {{ .Values.namePrefix }}-json-exporter:7979
+        metric_relabel_configs:
+          # version is "<remote> @<branch or HEAD sha>".
+          - source_labels: [version]
+            regex: '(.*) @(.*)'
+            target_label: remote
+            replacement: '$1'
+          - source_labels: [version]
+            regex: '(.*) @(.*)'
+            target_label: ref
+            replacement: '$2'
+          - regex: version
+            action: labeldrop

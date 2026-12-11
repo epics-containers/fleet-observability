@@ -29,13 +29,13 @@ argus-prometheus ───┘   every 60 s, +cluster label   (90 days)       (an
   Export > "V2 Resource" (or copy the JSON from the save dialog) and paste
   it into the file. Keep only `name` under `metadata`, and put back the
   `__FLEET_GROUPS__` and `__ARGOCD_URL__` placeholders.
-- The chart is an umbrella over the upstream `grafana` (grafana-community)
-  and `victoria-metrics-single` charts, deployed by `argocd/application.yaml` to argus,
+- The chart is an umbrella over the upstream `grafana` (grafana-community),
+  `victoria-metrics-single` and `prometheus-json-exporter` charts, deployed by `argocd/application.yaml` to argus,
   into the `argocd-monitor` namespace and ArgoCD project.
 
 ## Dashboards
 
-Both dashboards have a **Group** filter (one or more science groups, from
+Every dashboard has a **Group** filter (one or more science groups, from
 `groups` in `chart/values.yaml`, copied from argocd-monitor's group list).
 The graphs follow the dashboard time picker (default: the last 24h). The
 tables and tiles show the state at the end of the picker's range: now, by
@@ -54,18 +54,27 @@ is always the 24h before that point.
   collapsed rows for node disk and load and node network (in, out and
   dropped packets). IOCs are the StatefulSets whose names follow the DLS device naming
   pattern (`bl22i-mo-panda-01`).
-- **Fleet workloads**: Grafana's copy of argocd-monitor's /blueapi view.
+- **Fleet workloads**: the pods part of argocd-monitor's /blueapi view.
   A Versions bar chart counts the pods on each image tag, so old or dev
   builds stand out. The Pods table has one row per pod, problems first:
   beamline, version, status (Running, Not ready, or the pod phase),
   restarts in 24h and in total, workload, pod and container. Click a pod
   to open it in ArgoCD. A row below graphs restarts per hour for each pod.
-  argocd-monitor's scratch git columns are left
-  out, as there are no metrics for them. The Workload and Container
+  argocd-monitor's scratch git columns are on the **blueapi** dashboard,
+  linked at the top. The Workload and Container
   dropdowns default to blueapi (`.*-blueapi`, `blueapi`). All means no
   filter, and a regex can be typed, so it works for any team's services.
   Changing the Group or Beamline filter can reset a typed regex to the
   first option in the list.
+- **blueapi**: the scratch repos part of argocd-monitor's /blueapi view.
+  The Beamlines table shows the endpoint (Up: a 2xx reply; Up with Repos
+  `-` means the reply wasn't the expected JSON; Down: no reply or a login
+  required), the blueapi version, and the number of
+  scratch repos and dirty ones; click a beamline for its pods in Fleet
+  workloads. The Scratch repos table has one row per repo: branch (or
+  commit when detached), clean or dirty (tracked files only), and remote.
+  A collapsed History row shows branch switches and dirty spells over
+  time. Only beamlines listed in `blueapi.targets` appear.
 
 ## Adding data
 
@@ -75,10 +84,20 @@ is always the 24h before that point.
   its series. `blueapi_.+` is already matched, but blueapi has no metrics
   yet. Its first ones are pushed over OTLP, not scraped, so they will not
   arrive through federation without collector work.
+- **A blueapi scratch area**: add the beamline to `blueapi.targets`. The
+  `blueapi` scrape job reads its
+  `/api/v1/python_environment?source=scratch` every 5 minutes through
+  prometheus-json-exporter (module `blueapi` in `chart/values.yaml`). List
+  a beamline only once its endpoint answers without a login: a blueapi
+  release with blueapi#1829, and where oauth2-proxy is in front, a skip
+  rule for that route.
 
 ## Local check
 
 ```
+helm repo add grafana-community https://grafana-community.github.io/helm-charts
+helm repo add victoriametrics https://victoriametrics.github.io/helm-charts
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
 helm dependency build chart
 helm template test chart
 python3 .github/check_dashboards.py
@@ -87,3 +106,21 @@ python3 .github/check_dashboards.py
 CI runs the same on every PR. Dashboard queries can only be tested from
 inside the DLS network; the `dls-cluster-metrics` skill in `.claude/skills/`
 says how.
+
+### Test copy
+
+To try a branch on real data before merging, install a second release,
+`fleet-test`, beside production in argocd-monitor on argus.
+`chart/values-test.yaml` renames everything with a `fleet-test` prefix,
+federates only argus and pollux, keeps 7 days, and has no ingress:
+
+```
+helm repo add grafana-community https://grafana-community.github.io/helm-charts
+helm repo add victoriametrics https://victoriametrics.github.io/helm-charts
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm dependency build chart
+helm upgrade --install fleet-test chart -f chart/values-test.yaml -n argocd-monitor
+kubectl -n argocd-monitor port-forward svc/fleet-test-grafana 3000:80   # http://localhost:3000
+helm uninstall fleet-test -n argocd-monitor
+kubectl -n argocd-monitor delete pvc server-volume-fleet-test-vm-0
+```
