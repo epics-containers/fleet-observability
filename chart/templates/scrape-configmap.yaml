@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: fleet-scrape
+  name: {{ .Values.namePrefix }}-scrape
   labels:
     app.kubernetes.io/part-of: {{ .Chart.Name }}
 data:

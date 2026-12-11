@@ -10,7 +10,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: fleet-dashboards
+  name: {{ .Values.namePrefix }}-dashboards
   labels:
     app.kubernetes.io/part-of: {{ .Chart.Name }}
 data:
