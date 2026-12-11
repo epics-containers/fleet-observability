@@ -28,6 +28,7 @@ jobs:
         run: |
           helm repo add grafana-community https://grafana-community.github.io/helm-charts
           helm repo add victoriametrics https://victoriametrics.github.io/helm-charts
+          helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
           helm dependency build chart
 
       - name: Lint and render the chart
