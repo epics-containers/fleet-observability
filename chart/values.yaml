@@ -1,6 +1,9 @@
 # Prefix for the ConfigMaps this chart renders itself (<prefix>-scrape,
-# <prefix>-dashboards). Change it only together with the names that point at
-# them below (see values-test.yaml).
+# <prefix>-dashboards) and for the json-exporter address the scrape job uses
+# (<prefix>-json-exporter). Subchart names can't follow it, so set these by
+# hand to match (see values-test.yaml): prometheus-json-exporter.fullnameOverride,
+# victoria-metrics-single.server.scrape.configMap, grafana.dashboardsConfigMaps.fleet,
+# and the Fleet datasource URL (victoria-metrics-single.server.fullnameOverride).
 namePrefix: fleet
 
 # Clusters whose Prometheus the central store federates from. A cluster's

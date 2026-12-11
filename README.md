@@ -95,6 +95,9 @@ is always the 24h before that point.
 ## Local check
 
 ```
+helm repo add grafana-community https://grafana-community.github.io/helm-charts
+helm repo add victoriametrics https://victoriametrics.github.io/helm-charts
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
 helm dependency build chart
 helm template test chart
 python3 .github/check_dashboards.py
@@ -112,6 +115,9 @@ To try a branch on real data before merging, install a second release,
 federates only argus and pollux, keeps 7 days, and has no ingress:
 
 ```
+helm repo add grafana-community https://grafana-community.github.io/helm-charts
+helm repo add victoriametrics https://victoriametrics.github.io/helm-charts
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
 helm dependency build chart
 helm upgrade --install fleet-test chart -f chart/values-test.yaml -n argocd-monitor
 kubectl -n argocd-monitor port-forward svc/fleet-test-grafana 3000:80   # http://localhost:3000

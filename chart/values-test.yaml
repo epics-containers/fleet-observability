@@ -36,9 +36,8 @@ prometheus-json-exporter:
   fullnameOverride: fleet-test-json-exporter
 
 grafana:
-  # Anonymous users are Editors anyway; fixed so upgrades don't regenerate
-  # the admin Secret and restart Grafana.
-  adminPassword: admin
+  # No fixed admin password: the chart randomises it, so Grafana restarts on
+  # each upgrade. Harmless for a test copy.
   grafana.ini:
     server:
       root_url: http://localhost:3000

@@ -312,19 +312,6 @@
       }
     },
     {
-      "id": 10,
-      "type": "row",
-      "title": "Scratch repos",
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 10
-      },
-      "panels": []
-    },
-    {
       "id": 11,
       "type": "table",
       "title": "Scratch repos",
@@ -337,7 +324,7 @@
         "h": 14,
         "w": 24,
         "x": 0,
-        "y": 11
+        "y": 10
       },
       "targets": [
         {
@@ -495,7 +482,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 25
+        "y": 24
       },
       "panels": [
         {
@@ -511,7 +498,7 @@
             "h": 10,
             "w": 24,
             "x": 0,
-            "y": 26
+            "y": 25
           },
           "targets": [
             {
