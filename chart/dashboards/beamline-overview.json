@@ -1,1074 +1,1629 @@
 {
-  "uid": "beamline-overview",
-  "title": "Beamline overview",
-  "editable": false,
-  "schemaVersion": 39,
-  "time": {
-    "from": "now-24h",
-    "to": "now"
+  "apiVersion": "dashboard.grafana.app/v2",
+  "kind": "Dashboard",
+  "metadata": {
+    "name": "beamline-overview"
   },
-  "refresh": "5m",
-  "tags": [
-    "fleet"
-  ],
-  "templating": {
-    "list": [
+  "spec": {
+    "annotations": [
       {
-        "name": "group",
-        "label": "Group",
-        "type": "custom",
-        "query": "__FLEET_GROUPS__",
-        "multi": true,
-        "includeAll": true,
-        "allValue": ".+-beamline",
-        "current": {
-          "text": [
-            "All"
-          ],
-          "value": [
-            "$__all"
-          ]
-        },
-        "options": []
-      },
-      {
-        "name": "namespace",
-        "label": "Beamline",
-        "type": "query",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "fleet"
-        },
-        "query": {
-          "query": "label_values(kube_pod_info{namespace=~\"${group:pipe}\"}, namespace)",
-          "refId": "namespace"
-        },
-        "definition": "label_values(kube_pod_info{namespace=~\"${group:pipe}\"}, namespace)",
-        "multi": true,
-        "includeAll": true,
-        "allValue": ".+",
-        "current": {
-          "text": [
-            "All"
-          ],
-          "value": [
-            "$__all"
-          ]
-        },
-        "refresh": 2,
-        "sort": 1
-      },
-      {
-        "name": "ioc",
-        "type": "constant",
-        "hide": 2,
-        "description": "StatefulSet names that are IOCs: DLS device names such as bl22i-mo-panda-01.",
-        "query": "bl[0-9]{2}[a-z]-[a-z]{2}-.+-[0-9]+"
-      }
-    ]
-  },
-  "panels": [
-    {
-      "id": 1,
-      "type": "stat",
-      "title": "Beamline health",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "fleet"
-      },
-      "description": "Open issues per beamline (see the Issues table). Click a beamline to show only it.",
-      "gridPos": {
-        "h": 5,
-        "w": 24,
-        "x": 0,
-        "y": 0
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fleet"
-          },
-          "expr": "sum by (beamline) (label_replace(count by (cluster, namespace) ((max by (cluster, namespace, object, issue) (label_replace(label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0), \"object\", \"$1\", \"statefulset\", \"(.+)\"), \"issue\", \"IOC down\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(max by (cluster, namespace, pod, phase) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=~\"Pending|Failed|Unknown\"} == 1), \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Pod $1\", \"phase\", \"(.+)\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace((max by (cluster, namespace, pod) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}) == 0) and on (cluster, namespace, pod) (max by (cluster, namespace, pod) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=\"Running\"}) == 1), \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Running but not ready\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(sum by (cluster, namespace, pod) (increase(kube_pod_container_status_restarts_total{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}[1h])) >= 1, \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Restarted in the last hour\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (kube_node_status_condition{condition=\"Ready\", status=\"true\"}) == 0), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node not ready\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (kube_node_spec_unschedulable) == 1), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node cordoned\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(instance:node_cpu_utilisation:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.9), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node CPU above 90%\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(instance:node_memory_utilisation:ratio, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.9), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node memory above 90%\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(1 - node_filesystem_avail_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"} / node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"}, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.85), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node disk above 85%\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, namespace) (last_over_time(kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}[1d]))\n  and on (cluster) (up{job=\"federate\"} == 0), \"object\", \"$1\", \"cluster\", \"(.+)\"), \"issue\", \"Cluster unreachable (data is stale)\", \"\", \"\")))), \"beamline\", \"$1\", \"namespace\", \"(.+)-beamline\"))\nor sum by (beamline) (label_replace(0 * count by (namespace) (last_over_time(kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}[1d])), \"beamline\", \"$1\", \"namespace\", \"(.+)-beamline\"))",
-          "instant": true,
-          "range": false,
-          "format": "time_series",
-          "legendFormat": "{{beamline}}"
-        }
-      ],
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "textMode": "value_and_name",
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "orientation": "vertical",
-        "wideLayout": true
-      },
-      "fieldConfig": {
-        "defaults": {
-          "decimals": 0,
-          "noValue": "No beamlines selected",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
-              }
-            ]
-          },
-          "links": [
-            {
-              "title": "Show only this beamline",
-              "url": "/d/beamline-overview?var-group=$__all&var-namespace=${__field.labels.beamline}-beamline&${__url_time_range}"
-            }
-          ]
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 40,
-      "type": "row",
-      "title": "Issues",
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 5
-      },
-      "panels": []
-    },
-    {
-      "id": 2,
-      "type": "table",
-      "title": "Issues",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "fleet"
-      },
-      "description": "Everything currently wrong in the selected beamlines. Node problems are listed against every beamline with pods on that node. Thresholds: CPU or memory above 90%, disk (/ or /var) above 85%, any restart in the last hour. Sized for about 5 rows; the Beamline health tiles above are the at-a-glance signal.",
-      "gridPos": {
-        "h": 7,
-        "w": 24,
-        "x": 0,
-        "y": 6
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fleet"
-          },
-          "expr": "(max by (cluster, namespace, object, issue, app, pod) (label_replace(label_replace(max by (cluster, namespace, object, issue) (label_replace(label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0), \"object\", \"$1\", \"statefulset\", \"(.+)\"), \"issue\", \"IOC down\", \"\", \"\")), \"app\", \"$1\", \"object\", \"(.+)\"), \"pod\", \"$1-0\", \"object\", \"(.+)\")))\nor\n(max by (cluster, namespace, object, issue, app, pod) (label_replace(label_replace(max by (cluster, namespace, object, issue) (label_replace(label_replace(max by (cluster, namespace, pod, phase) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=~\"Pending|Failed|Unknown\"} == 1), \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Pod $1\", \"phase\", \"(.+)\")), \"pod\", \"$1\", \"object\", \"(.+)\"), \"app\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{6,10}-[a-z0-9]{5}|-[0-9]+)\")))\nor\n(max by (cluster, namespace, object, issue, app, pod) (label_replace(label_replace(max by (cluster, namespace, object, issue) (label_replace(label_replace((max by (cluster, namespace, pod) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}) == 0) and on (cluster, namespace, pod) (max by (cluster, namespace, pod) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=\"Running\"}) == 1), \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Running but not ready\", \"\", \"\")), \"pod\", \"$1\", \"object\", \"(.+)\"), \"app\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{6,10}-[a-z0-9]{5}|-[0-9]+)\")))\nor\n(max by (cluster, namespace, object, issue, app, pod) (label_replace(label_replace(max by (cluster, namespace, object, issue) (label_replace(label_replace(sum by (cluster, namespace, pod) (increase(kube_pod_container_status_restarts_total{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}[1h])) >= 1, \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Restarted in the last hour\", \"\", \"\")), \"pod\", \"$1\", \"object\", \"(.+)\"), \"app\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{6,10}-[a-z0-9]{5}|-[0-9]+)\")))\nor\n(max by (cluster, namespace, object, issue, app, pod) (max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (kube_node_status_condition{condition=\"Ready\", status=\"true\"}) == 0), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node not ready\", \"\", \"\"))))\nor\n(max by (cluster, namespace, object, issue, app, pod) (max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (kube_node_spec_unschedulable) == 1), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node cordoned\", \"\", \"\"))))\nor\n(max by (cluster, namespace, object, issue, app, pod) (max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(instance:node_cpu_utilisation:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.9), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node CPU above 90%\", \"\", \"\"))))\nor\n(max by (cluster, namespace, object, issue, app, pod) (max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(instance:node_memory_utilisation:ratio, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.9), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node memory above 90%\", \"\", \"\"))))\nor\n(max by (cluster, namespace, object, issue, app, pod) (max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(1 - node_filesystem_avail_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"} / node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"}, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.85), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node disk above 85%\", \"\", \"\"))))\nor\n(max by (cluster, namespace, object, issue, app, pod) (max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, namespace) (last_over_time(kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}[1d]))\n  and on (cluster) (up{job=\"federate\"} == 0), \"object\", \"$1\", \"cluster\", \"(.+)\"), \"issue\", \"Cluster unreachable (data is stale)\", \"\", \"\"))))",
-          "instant": true,
-          "range": false,
-          "format": "table"
-        }
-      ],
-      "transformations": [
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Time": true,
-              "Value": true
+        "kind": "AnnotationQuery",
+        "spec": {
+          "query": {
+            "kind": "DataQuery",
+            "group": "grafana",
+            "version": "v0",
+            "datasource": {
+              "name": "-- Grafana --"
             },
-            "indexByName": {
-              "cluster": 0,
-              "namespace": 1,
-              "object": 2,
-              "issue": 3
-            },
-            "renameByName": {
-              "cluster": "Cluster",
-              "namespace": "Beamline",
-              "object": "Object",
-              "issue": "Issue"
-            }
+            "spec": {}
+          },
+          "enable": true,
+          "hide": true,
+          "iconColor": "rgba(0, 211, 255, 1)",
+          "name": "Annotations & Alerts",
+          "builtIn": true,
+          "legacyOptions": {
+            "type": "dashboard"
           }
         }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No issues"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Issue"
-            },
-            "properties": [
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "app"
-            },
-            "properties": [
-              {
-                "id": "custom.hidden",
-                "value": true
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "pod"
-            },
-            "properties": [
-              {
-                "id": "custom.hidden",
-                "value": true
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Object"
-            },
-            "properties": [
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "Open in ArgoCD (best guess: the application named after the workload; node rows have none)",
-                    "targetBlank": true,
-                    "url": "__ARGOCD_URL__/applications/${__data.fields.namespace}/${__data.fields.app}?resource=&node=%2FPod%2F${__data.fields.namespace}%2F${__data.fields.pod}%2F0"
+      }
+    ],
+    "cursorSync": "Off",
+    "editable": false,
+    "elements": {
+      "panel-1": {
+        "kind": "Panel",
+        "spec": {
+          "id": 1,
+          "title": "Beamline health",
+          "description": "Open issues per beamline (see the Issues table). Click a beamline to show only it.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "fleet"
+                      },
+                      "spec": {
+                        "expr": "sum by (beamline) (label_replace(count by (cluster, namespace) ((max by (cluster, namespace, object, issue) (label_replace(label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0), \"object\", \"$1\", \"statefulset\", \"(.+)\"), \"issue\", \"IOC down\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(max by (cluster, namespace, pod, phase) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=~\"Pending|Failed|Unknown\"} == 1), \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Pod $1\", \"phase\", \"(.+)\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace((max by (cluster, namespace, pod) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}) == 0) and on (cluster, namespace, pod) (max by (cluster, namespace, pod) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=\"Running\"}) == 1), \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Running but not ready\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(sum by (cluster, namespace, pod) (increase(kube_pod_container_status_restarts_total{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}[1h])) >= 1, \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Restarted in the last hour\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (kube_node_status_condition{condition=\"Ready\", status=\"true\"}) == 0), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node not ready\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (kube_node_spec_unschedulable) == 1), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node cordoned\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(instance:node_cpu_utilisation:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.9), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node CPU above 90%\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(instance:node_memory_utilisation:ratio, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.9), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node memory above 90%\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(1 - node_filesystem_avail_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"} / node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"}, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.85), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node disk above 85%\", \"\", \"\")))\nor\n(max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, namespace) (last_over_time(kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}[1d]))\n  and on (cluster) (up{job=\"federate\"} == 0), \"object\", \"$1\", \"cluster\", \"(.+)\"), \"issue\", \"Cluster unreachable (data is stale)\", \"\", \"\")))), \"beamline\", \"$1\", \"namespace\", \"(.+)-beamline\"))\nor sum by (beamline) (label_replace(0 * count by (namespace) (last_over_time(kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}[1d])), \"beamline\", \"$1\", \"namespace\", \"(.+)-beamline\"))",
+                        "format": "time_series",
+                        "instant": true,
+                        "legendFormat": "{{beamline}}",
+                        "range": false
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
                   }
-                ]
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "",
+            "spec": {
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "vertical",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ]
+                },
+                "textMode": "value_and_name",
+                "wideLayout": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "decimals": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "green"
+                      },
+                      {
+                        "value": 1,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "links": [
+                    {
+                      "title": "Show only this beamline",
+                      "url": "/d/beamline-overview?var-group=$__all&var-namespace=${__field.labels.beamline}-beamline&${__url_time_range}"
+                    }
+                  ],
+                  "noValue": "No beamlines selected"
+                },
+                "overrides": []
               }
-            ]
+            }
           }
-        ]
+        }
       },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm",
-        "sortBy": [
-          {
-            "displayName": "Beamline",
-            "desc": false
-          }
-        ]
-      }
-    },
-    {
-      "id": 10,
-      "type": "row",
-      "title": "IOCs",
-      "collapsed": true,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 13
-      },
-      "panels": [
-        {
+      "panel-11": {
+        "kind": "Panel",
+        "spec": {
           "id": 11,
-          "type": "table",
           "title": "IOCs",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fleet"
-          },
           "description": "StatefulSets named like an IOC (the hidden ioc variable). State: Running (a ready pod), Stopped (scaled to 0), Down (should run but no ready pod).",
-          "gridPos": {
-            "h": 50,
-            "w": 24,
-            "x": 0,
-            "y": 0
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "fleet"
-              },
-              "expr": "((((max by (cluster, namespace, statefulset) (label_replace(kube_pod_container_status_restarts_total{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", pod=~\"($ioc)-[0-9]+\"}, \"statefulset\", \"$1\", \"pod\", \"(.+)-[0-9]+\"))) * on (cluster, namespace, statefulset) group_left (state) (label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0, \"state\", \"Running\", \"\", \"\")\nor label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) == 0, \"state\", \"Stopped\", \"\", \"\")\nor label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0), \"state\", \"Down\", \"\", \"\")))\nor on (cluster, namespace, statefulset) (0 * (label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0, \"state\", \"Running\", \"\", \"\")\nor label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) == 0, \"state\", \"Stopped\", \"\", \"\")\nor label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0), \"state\", \"Down\", \"\", \"\")))) * on (cluster, namespace, statefulset) group_left (tag) (max by (cluster, namespace, statefulset, tag) (label_replace(label_replace(kube_pod_container_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"$ioc\"}, \"statefulset\", \"$1\", \"pod\", \"(.+)-[0-9]+\"), \"tag\", \"$1\", \"image\", \".*:([^:/]+)$\"))))\nor on (cluster, namespace, statefulset) (((max by (cluster, namespace, statefulset) (label_replace(kube_pod_container_status_restarts_total{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", pod=~\"($ioc)-[0-9]+\"}, \"statefulset\", \"$1\", \"pod\", \"(.+)-[0-9]+\"))) * on (cluster, namespace, statefulset) group_left (state) (label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0, \"state\", \"Running\", \"\", \"\")\nor label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) == 0, \"state\", \"Stopped\", \"\", \"\")\nor label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0), \"state\", \"Down\", \"\", \"\")))\nor on (cluster, namespace, statefulset) (0 * (label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0, \"state\", \"Running\", \"\", \"\")\nor label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) == 0, \"state\", \"Stopped\", \"\", \"\")\nor label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0), \"state\", \"Down\", \"\", \"\"))))",
-              "instant": true,
-              "range": false,
-              "format": "table"
-            }
-          ],
-          "transformations": [
-            {
-              "id": "organize",
-              "options": {
-                "excludeByName": {
-                  "Time": true
-                },
-                "indexByName": {
-                  "cluster": 0,
-                  "namespace": 1,
-                  "statefulset": 2,
-                  "state": 3,
-                  "tag": 4,
-                  "Value": 5
-                },
-                "renameByName": {
-                  "cluster": "Cluster",
-                  "namespace": "Beamline",
-                  "statefulset": "IOC",
-                  "state": "State",
-                  "tag": "Version",
-                  "Value": "Restarts"
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "fleet"
+                      },
+                      "spec": {
+                        "expr": "((((max by (cluster, namespace, statefulset) (label_replace(kube_pod_container_status_restarts_total{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", pod=~\"($ioc)-[0-9]+\"}, \"statefulset\", \"$1\", \"pod\", \"(.+)-[0-9]+\"))) * on (cluster, namespace, statefulset) group_left (state) (label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0, \"state\", \"Running\", \"\", \"\")\nor label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) == 0, \"state\", \"Stopped\", \"\", \"\")\nor label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0), \"state\", \"Down\", \"\", \"\")))\nor on (cluster, namespace, statefulset) (0 * (label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0, \"state\", \"Running\", \"\", \"\")\nor label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) == 0, \"state\", \"Stopped\", \"\", \"\")\nor label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0), \"state\", \"Down\", \"\", \"\")))) * on (cluster, namespace, statefulset) group_left (tag) (max by (cluster, namespace, statefulset, tag) (label_replace(label_replace(kube_pod_container_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", container=~\"$ioc\"}, \"statefulset\", \"$1\", \"pod\", \"(.+)-[0-9]+\"), \"tag\", \"$1\", \"image\", \".*:([^:/]+)$\"))))\nor on (cluster, namespace, statefulset) (((max by (cluster, namespace, statefulset) (label_replace(kube_pod_container_status_restarts_total{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", pod=~\"($ioc)-[0-9]+\"}, \"statefulset\", \"$1\", \"pod\", \"(.+)-[0-9]+\"))) * on (cluster, namespace, statefulset) group_left (state) (label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0, \"state\", \"Running\", \"\", \"\")\nor label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) == 0, \"state\", \"Stopped\", \"\", \"\")\nor label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0), \"state\", \"Down\", \"\", \"\")))\nor on (cluster, namespace, statefulset) (0 * (label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0, \"state\", \"Running\", \"\", \"\")\nor label_replace(max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) == 0, \"state\", \"Stopped\", \"\", \"\")\nor label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0), \"state\", \"Down\", \"\", \"\"))))",
+                        "format": "table",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
                 }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "options": {
+                      "excludeByName": {
+                        "Time": true
+                      },
+                      "indexByName": {
+                        "Value": 5,
+                        "cluster": 0,
+                        "namespace": 1,
+                        "state": 3,
+                        "statefulset": 2,
+                        "tag": 4
+                      },
+                      "renameByName": {
+                        "Value": "Restarts",
+                        "cluster": "Cluster",
+                        "namespace": "Beamline",
+                        "state": "State",
+                        "statefulset": "IOC",
+                        "tag": "Version"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "",
+            "spec": {
+              "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": [
+                  {
+                    "desc": false,
+                    "displayName": "State"
+                  }
+                ]
+              },
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "State"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-background"
+                        }
+                      },
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "options": {
+                              "Down": {
+                                "color": "red",
+                                "index": 2
+                              },
+                              "Running": {
+                                "color": "green",
+                                "index": 0
+                              },
+                              "Stopped": {
+                                "color": "text",
+                                "index": 1
+                              }
+                            },
+                            "type": "value"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Restarts"
+                    },
+                    "properties": [
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green"
+                            },
+                            {
+                              "color": "orange",
+                              "value": 1
+                            },
+                            {
+                              "color": "red",
+                              "value": 10
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-text"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "IOC"
+                    },
+                    "properties": [
+                      {
+                        "id": "links",
+                        "value": [
+                          {
+                            "targetBlank": true,
+                            "title": "Open in ArgoCD",
+                            "url": "__ARGOCD_URL__/applications/${__data.fields.namespace}/${__data.fields.statefulset}?resource=&node=%2FPod%2F${__data.fields.namespace}%2F${__data.fields.statefulset}-0%2F0"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
               }
             }
-          ],
-          "fieldConfig": {
-            "defaults": {},
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "State"
-                },
-                "properties": [
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "color-background"
-                    }
-                  },
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "Running": {
-                            "color": "green",
-                            "index": 0
-                          },
-                          "Stopped": {
-                            "color": "text",
-                            "index": 1
-                          },
-                          "Down": {
-                            "color": "red",
-                            "index": 2
-                          }
-                        }
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Restarts"
-                },
-                "properties": [
-                  {
-                    "id": "thresholds",
-                    "value": {
-                      "mode": "absolute",
-                      "steps": [
-                        {
-                          "color": "green",
-                          "value": null
-                        },
-                        {
-                          "color": "orange",
-                          "value": 1
-                        },
-                        {
-                          "color": "red",
-                          "value": 10
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "color-text"
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "IOC"
-                },
-                "properties": [
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "Open in ArgoCD",
-                        "targetBlank": true,
-                        "url": "__ARGOCD_URL__/applications/${__data.fields.namespace}/${__data.fields.statefulset}?resource=&node=%2FPod%2F${__data.fields.namespace}%2F${__data.fields.statefulset}-0%2F0"
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          "options": {
-            "showHeader": true,
-            "cellHeight": "sm",
-            "sortBy": [
-              {
-                "displayName": "State",
-                "desc": false
-              }
-            ]
           }
         }
-      ]
-    },
-    {
-      "id": 20,
-      "type": "row",
-      "title": "Worker nodes",
-      "collapsed": true,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 14
       },
-      "panels": [
-        {
+      "panel-2": {
+        "kind": "Panel",
+        "spec": {
+          "id": 2,
+          "title": "Issues",
+          "description": "Everything currently wrong in the selected beamlines. Node problems are listed against every beamline with pods on that node. Thresholds: CPU or memory above 90%, disk (/ or /var) above 85%, any restart in the last hour. Sized for about 5 rows; the Beamline health tiles above are the at-a-glance signal.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "fleet"
+                      },
+                      "spec": {
+                        "expr": "(max by (cluster, namespace, object, issue, app, pod) (label_replace(label_replace(max by (cluster, namespace, object, issue) (label_replace(label_replace((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0) unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0), \"object\", \"$1\", \"statefulset\", \"(.+)\"), \"issue\", \"IOC down\", \"\", \"\")), \"app\", \"$1\", \"object\", \"(.+)\"), \"pod\", \"$1-0\", \"object\", \"(.+)\")))\nor\n(max by (cluster, namespace, object, issue, app, pod) (label_replace(label_replace(max by (cluster, namespace, object, issue) (label_replace(label_replace(max by (cluster, namespace, pod, phase) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=~\"Pending|Failed|Unknown\"} == 1), \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Pod $1\", \"phase\", \"(.+)\")), \"pod\", \"$1\", \"object\", \"(.+)\"), \"app\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{6,10}-[a-z0-9]{5}|-[0-9]+)\")))\nor\n(max by (cluster, namespace, object, issue, app, pod) (label_replace(label_replace(max by (cluster, namespace, object, issue) (label_replace(label_replace((max by (cluster, namespace, pod) (kube_pod_container_status_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}) == 0) and on (cluster, namespace, pod) (max by (cluster, namespace, pod) (kube_pod_status_phase{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", phase=\"Running\"}) == 1), \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Running but not ready\", \"\", \"\")), \"pod\", \"$1\", \"object\", \"(.+)\"), \"app\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{6,10}-[a-z0-9]{5}|-[0-9]+)\")))\nor\n(max by (cluster, namespace, object, issue, app, pod) (label_replace(label_replace(max by (cluster, namespace, object, issue) (label_replace(label_replace(sum by (cluster, namespace, pod) (increase(kube_pod_container_status_restarts_total{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}[1h])) >= 1, \"object\", \"$1\", \"pod\", \"(.+)\"), \"issue\", \"Restarted in the last hour\", \"\", \"\")), \"pod\", \"$1\", \"object\", \"(.+)\"), \"app\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{6,10}-[a-z0-9]{5}|-[0-9]+)\")))\nor\n(max by (cluster, namespace, object, issue, app, pod) (max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (kube_node_status_condition{condition=\"Ready\", status=\"true\"}) == 0), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node not ready\", \"\", \"\"))))\nor\n(max by (cluster, namespace, object, issue, app, pod) (max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (kube_node_spec_unschedulable) == 1), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node cordoned\", \"\", \"\"))))\nor\n(max by (cluster, namespace, object, issue, app, pod) (max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(instance:node_cpu_utilisation:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.9), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node CPU above 90%\", \"\", \"\"))))\nor\n(max by (cluster, namespace, object, issue, app, pod) (max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(instance:node_memory_utilisation:ratio, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.9), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node memory above 90%\", \"\", \"\"))))\nor\n(max by (cluster, namespace, object, issue, app, pod) (max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, node, namespace) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"})\n  and on (cluster, node) (max by (cluster, node) (label_replace(1 - node_filesystem_avail_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"} / node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"}, \"node\", \"$1\", \"instance\", \"(.+)\")) > 0.85), \"object\", \"$1\", \"node\", \"(.+)\"), \"issue\", \"Node disk above 85%\", \"\", \"\"))))\nor\n(max by (cluster, namespace, object, issue, app, pod) (max by (cluster, namespace, object, issue) (label_replace(label_replace(count by (cluster, namespace) (last_over_time(kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}[1d]))\n  and on (cluster) (up{job=\"federate\"} == 0), \"object\", \"$1\", \"cluster\", \"(.+)\"), \"issue\", \"Cluster unreachable (data is stale)\", \"\", \"\"))))",
+                        "format": "table",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "options": {
+                      "excludeByName": {
+                        "Time": true,
+                        "Value": true
+                      },
+                      "indexByName": {
+                        "cluster": 0,
+                        "issue": 3,
+                        "namespace": 1,
+                        "object": 2
+                      },
+                      "renameByName": {
+                        "cluster": "Cluster",
+                        "issue": "Issue",
+                        "namespace": "Beamline",
+                        "object": "Object"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "",
+            "spec": {
+              "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": [
+                  {
+                    "desc": false,
+                    "displayName": "Beamline"
+                  }
+                ]
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "No issues"
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Issue"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-text"
+                        }
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "red",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "app"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.hidden",
+                        "value": true
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "pod"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.hidden",
+                        "value": true
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Object"
+                    },
+                    "properties": [
+                      {
+                        "id": "links",
+                        "value": [
+                          {
+                            "targetBlank": true,
+                            "title": "Open in ArgoCD (best guess: the application named after the workload; node rows have none)",
+                            "url": "__ARGOCD_URL__/applications/${__data.fields.namespace}/${__data.fields.app}?resource=&node=%2FPod%2F${__data.fields.namespace}%2F${__data.fields.pod}%2F0"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-21": {
+        "kind": "Panel",
+        "spec": {
           "id": 21,
-          "type": "table",
           "title": "Worker nodes",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fleet"
-          },
           "description": "Non control-plane nodes running at least one pod of the selected beamlines. On shared clusters (argus, pollux) a node also runs other beamlines' pods. Disk is the fuller of / and /var.",
-          "gridPos": {
-            "h": 16,
-            "w": 24,
-            "x": 0,
-            "y": 0
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "fleet"
-              },
-              "expr": "count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"}",
-              "instant": true,
-              "range": false,
-              "format": "table"
-            },
-            {
-              "refId": "B",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "fleet"
-              },
-              "expr": "max by (cluster, node) (kube_node_status_condition{condition=\"Ready\", status=\"true\"})\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
-              "instant": true,
-              "range": false,
-              "format": "table"
-            },
-            {
-              "refId": "C",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "fleet"
-              },
-              "expr": "max by (cluster, node) (kube_node_spec_unschedulable)\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
-              "instant": true,
-              "range": false,
-              "format": "table"
-            },
-            {
-              "refId": "D",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "fleet"
-              },
-              "expr": "max by (cluster, node) (label_replace(instance:node_cpu_utilisation:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
-              "instant": true,
-              "range": false,
-              "format": "table"
-            },
-            {
-              "refId": "E",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "fleet"
-              },
-              "expr": "max by (cluster, node) (label_replace(instance:node_memory_utilisation:ratio, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
-              "instant": true,
-              "range": false,
-              "format": "table"
-            },
-            {
-              "refId": "F",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "fleet"
-              },
-              "expr": "max by (cluster, node) (label_replace(1 - node_filesystem_avail_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"} / node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"}, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
-              "instant": true,
-              "range": false,
-              "format": "table"
-            }
-          ],
-          "transformations": [
-            {
-              "id": "merge",
-              "options": {}
-            },
-            {
-              "id": "organize",
-              "options": {
-                "excludeByName": {
-                  "Time": true
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "fleet"
+                      },
+                      "spec": {
+                        "expr": "count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"}",
+                        "format": "table",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
                 },
-                "renameByName": {
-                  "cluster": "Cluster",
-                  "node": "Node",
-                  "Value #A": "Group pods",
-                  "Value #B": "Ready",
-                  "Value #C": "Cordoned",
-                  "Value #D": "CPU",
-                  "Value #E": "Memory",
-                  "Value #F": "Disk used"
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "fleet"
+                      },
+                      "spec": {
+                        "expr": "max by (cluster, node) (kube_node_status_condition{condition=\"Ready\", status=\"true\"})\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+                        "format": "table",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "fleet"
+                      },
+                      "spec": {
+                        "expr": "max by (cluster, node) (kube_node_spec_unschedulable)\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+                        "format": "table",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "fleet"
+                      },
+                      "spec": {
+                        "expr": "max by (cluster, node) (label_replace(instance:node_cpu_utilisation:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+                        "format": "table",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "fleet"
+                      },
+                      "spec": {
+                        "expr": "max by (cluster, node) (label_replace(instance:node_memory_utilisation:ratio, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+                        "format": "table",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "E",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "fleet"
+                      },
+                      "spec": {
+                        "expr": "max by (cluster, node) (label_replace(1 - node_filesystem_avail_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"} / node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"}, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+                        "format": "table",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "F",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "merge",
+                  "spec": {
+                    "options": {}
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "options": {
+                      "excludeByName": {
+                        "Time": true
+                      },
+                      "renameByName": {
+                        "Value #A": "Group pods",
+                        "Value #B": "Ready",
+                        "Value #C": "Cordoned",
+                        "Value #D": "CPU",
+                        "Value #E": "Memory",
+                        "Value #F": "Disk used",
+                        "cluster": "Cluster",
+                        "node": "Node"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "",
+            "spec": {
+              "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": [
+                  {
+                    "desc": false,
+                    "displayName": "Cluster"
+                  }
+                ]
+              },
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Ready"
+                    },
+                    "properties": [
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "options": {
+                              "0": {
+                                "color": "red",
+                                "text": "NotReady"
+                              },
+                              "1": {
+                                "color": "green",
+                                "text": "Ready"
+                              }
+                            },
+                            "type": "value"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-background"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Cordoned"
+                    },
+                    "properties": [
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "options": {
+                              "0": {
+                                "color": "text",
+                                "text": "no"
+                              },
+                              "1": {
+                                "color": "orange",
+                                "text": "yes"
+                              }
+                            },
+                            "type": "value"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-text"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "CPU|Memory|Disk used"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "percentunit"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 0
+                      },
+                      {
+                        "id": "min",
+                        "value": 0
+                      },
+                      {
+                        "id": "max",
+                        "value": 1
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green"
+                            },
+                            {
+                              "color": "orange",
+                              "value": 0.8
+                            },
+                            {
+                              "color": "red",
+                              "value": 0.9
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "mode": "basic",
+                          "type": "gauge"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-31": {
+        "kind": "Panel",
+        "spec": {
+          "id": 31,
+          "title": "Node CPU",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "fleet"
+                      },
+                      "spec": {
+                        "expr": "max by (cluster, node) (label_replace(instance:node_cpu_utilisation:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+                        "legendFormat": "{{cluster}} {{node}}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": {},
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "min": 0,
+                  "max": 1
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-32": {
+        "kind": "Panel",
+        "spec": {
+          "id": 32,
+          "title": "Node memory",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "fleet"
+                      },
+                      "spec": {
+                        "expr": "max by (cluster, node) (label_replace(instance:node_memory_utilisation:ratio, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+                        "legendFormat": "{{cluster}} {{node}}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": {},
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "min": 0,
+                  "max": 1
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-33": {
+        "kind": "Panel",
+        "spec": {
+          "id": 33,
+          "title": "Node network in",
+          "description": "Bytes per second received on each node's physical network interfaces (5 minute average).",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "fleet"
+                      },
+                      "spec": {
+                        "expr": "max by (cluster, node) (label_replace(instance:node_network_receive_bytes_physical:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+                        "legendFormat": "{{cluster}} {{node}}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": {},
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "Bps",
+                  "min": 0
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-34": {
+        "kind": "Panel",
+        "spec": {
+          "id": 34,
+          "title": "Node network out",
+          "description": "Bytes per second sent on each node's physical network interfaces (5 minute average).",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "fleet"
+                      },
+                      "spec": {
+                        "expr": "max by (cluster, node) (label_replace(instance:node_network_transmit_bytes_physical:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+                        "legendFormat": "{{cluster}} {{node}}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": {},
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "Bps",
+                  "min": 0
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-35": {
+        "kind": "Panel",
+        "spec": {
+          "id": 35,
+          "title": "Node disk",
+          "description": "Fraction used of the fuller of / and /var on each node.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "fleet"
+                      },
+                      "spec": {
+                        "expr": "max by (cluster, node) (label_replace(1 - node_filesystem_avail_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"} / node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"}, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+                        "legendFormat": "{{cluster}} {{node}}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": {},
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "min": 0,
+                  "max": 1
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-36": {
+        "kind": "Panel",
+        "spec": {
+          "id": 36,
+          "title": "Node load per CPU",
+          "description": "1 minute load average divided by the number of CPUs. Above 1, work is queueing for CPU.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "fleet"
+                      },
+                      "spec": {
+                        "expr": "max by (cluster, node) (label_replace(instance:node_load1_per_cpu:ratio, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+                        "legendFormat": "{{cluster}} {{node}}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": {},
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "decimals": 2,
+                  "min": 0
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-37": {
+        "kind": "Panel",
+        "spec": {
+          "id": 37,
+          "title": "Node network drops",
+          "description": "Packets dropped per second, in and out, on each node's physical network interfaces (5 minute average).",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "fleet"
+                      },
+                      "spec": {
+                        "expr": "max by (cluster, node) (label_replace(instance:node_network_receive_drop_physical:rate5m + instance:node_network_transmit_drop_physical:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
+                        "legendFormat": "{{cluster}} {{node}}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": {},
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "pps",
+                  "min": 0
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-51": {
+        "kind": "Panel",
+        "spec": {
+          "id": 51,
+          "title": "IOCs down",
+          "description": "IOCs per beamline that should be running (replicas above 0) but have no ready pod.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "fleet"
+                      },
+                      "spec": {
+                        "expr": "sum by (beamline) (label_replace(count by (cluster, namespace) ((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0)\n  unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0)), \"beamline\", \"$1\", \"namespace\", \"(.+)-beamline\"))\nor sum by (beamline) (label_replace(0 * count by (cluster, namespace) (max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"})), \"beamline\", \"$1\", \"namespace\", \"(.+)-beamline\"))",
+                        "legendFormat": "{{beamline}}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": {},
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "decimals": 0,
+                  "min": 0
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-52": {
+        "kind": "Panel",
+        "spec": {
+          "id": 52,
+          "title": "Volume usage",
+          "description": "Fraction used of each PersistentVolumeClaim in the selected beamlines.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "fleet"
+                      },
+                      "spec": {
+                        "expr": "max by (cluster, namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"} / kubelet_volume_stats_capacity_bytes{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"})",
+                        "legendFormat": "{{namespace}} {{persistentvolumeclaim}}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": {},
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "min": 0,
+                  "max": 1
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "layout": {
+      "kind": "RowsLayout",
+      "spec": {
+        "rows": [
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "",
+              "collapse": false,
+              "hideHeader": true,
+              "layout": {
+                "kind": "AutoGridLayout",
+                "spec": {
+                  "maxColumnCount": 1,
+                  "columnWidthMode": "standard",
+                  "rowHeightMode": "custom",
+                  "rowHeight": 250,
+                  "fillScreen": false,
+                  "items": [
+                    {
+                      "kind": "AutoGridLayoutItem",
+                      "spec": {
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-1"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "AutoGridLayoutItem",
+                      "spec": {
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-2"
+                        },
+                        "conditionalRendering": {
+                          "kind": "ConditionalRenderingGroup",
+                          "spec": {
+                            "visibility": "show",
+                            "condition": "and",
+                            "items": [
+                              {
+                                "kind": "ConditionalRenderingData",
+                                "spec": {
+                                  "value": true
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }
-          ],
-          "fieldConfig": {
-            "defaults": {},
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Ready"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "1": {
-                            "text": "Ready",
-                            "color": "green"
-                          },
-                          "0": {
-                            "text": "NotReady",
-                            "color": "red"
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "color-background"
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Cordoned"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "1": {
-                            "text": "yes",
-                            "color": "orange"
-                          },
-                          "0": {
-                            "text": "no",
-                            "color": "text"
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "color-text"
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byRegexp",
-                  "options": "CPU|Memory|Disk used"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "percentunit"
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 0
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  },
-                  {
-                    "id": "max",
-                    "value": 1
-                  },
-                  {
-                    "id": "thresholds",
-                    "value": {
-                      "mode": "absolute",
-                      "steps": [
-                        {
-                          "color": "green",
-                          "value": null
-                        },
-                        {
-                          "color": "orange",
-                          "value": 0.8
-                        },
-                        {
-                          "color": "red",
-                          "value": 0.9
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "gauge",
-                      "mode": "basic"
-                    }
-                  }
-                ]
-              }
-            ]
           },
-          "options": {
-            "showHeader": true,
-            "cellHeight": "sm",
-            "sortBy": [
-              {
-                "displayName": "Cluster",
-                "desc": false
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "IOCs",
+              "collapse": true,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 24,
+                        "height": 50,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-11"
+                        }
+                      }
+                    }
+                  ]
+                }
               }
-            ]
+            }
+          },
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "Worker nodes",
+              "collapse": true,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 24,
+                        "height": 16,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-21"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "Node CPU and memory",
+              "collapse": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 12,
+                        "height": 9,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-31"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 0,
+                        "width": 12,
+                        "height": 9,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-32"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "Beamline trends",
+              "collapse": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 12,
+                        "height": 9,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-51"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 0,
+                        "width": 12,
+                        "height": 9,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-52"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "Node disk and load",
+              "collapse": true,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 12,
+                        "height": 9,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-35"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 0,
+                        "width": 12,
+                        "height": 9,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-36"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "Node network",
+              "collapse": true,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 12,
+                        "height": 9,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-33"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 0,
+                        "width": 12,
+                        "height": 9,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-34"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 9,
+                        "width": 24,
+                        "height": 9,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-37"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
-        }
-      ]
-    },
-    {
-      "id": 30,
-      "type": "row",
-      "title": "Node CPU and memory",
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 15
-      },
-      "panels": []
-    },
-    {
-      "id": 31,
-      "type": "timeseries",
-      "title": "Node CPU",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "fleet"
-      },
-      "gridPos": {
-        "h": 9,
-        "w": 12,
-        "x": 0,
-        "y": 16
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fleet"
-          },
-          "expr": "max by (cluster, node) (label_replace(instance:node_cpu_utilisation:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
-          "legendFormat": "{{cluster}} {{node}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "min": 0,
-          "max": 1
-        },
-        "overrides": []
+        ]
       }
     },
-    {
-      "id": 32,
-      "type": "timeseries",
-      "title": "Node memory",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "fleet"
-      },
-      "gridPos": {
-        "h": 9,
-        "w": 12,
-        "x": 12,
-        "y": 16
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fleet"
-          },
-          "expr": "max by (cluster, node) (label_replace(instance:node_memory_utilisation:ratio, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
-          "legendFormat": "{{cluster}} {{node}}"
-        }
+    "links": [],
+    "liveNow": false,
+    "preload": false,
+    "tags": [
+      "fleet"
+    ],
+    "timeSettings": {
+      "from": "now-24h",
+      "to": "now",
+      "autoRefresh": "5m",
+      "autoRefreshIntervals": [
+        "5s",
+        "10s",
+        "30s",
+        "1m",
+        "5m",
+        "15m",
+        "30m",
+        "1h",
+        "2h",
+        "1d"
       ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "min": 0,
-          "max": 1
-        },
-        "overrides": []
+      "hideTimepicker": false,
+      "fiscalYearStartMonth": 0
+    },
+    "title": "Beamline overview",
+    "variables": [
+      {
+        "kind": "CustomVariable",
+        "spec": {
+          "name": "group",
+          "query": "__FLEET_GROUPS__",
+          "current": {
+            "text": [
+              "All"
+            ],
+            "value": [
+              "$__all"
+            ]
+          },
+          "options": [],
+          "multi": true,
+          "includeAll": true,
+          "allValue": ".+-beamline",
+          "label": "Group",
+          "hide": "dontHide",
+          "skipUrlSync": false,
+          "allowCustomValue": true
+        }
+      },
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "name": "namespace",
+          "current": {
+            "text": [
+              "All"
+            ],
+            "value": [
+              "$__all"
+            ]
+          },
+          "label": "Beamline",
+          "hide": "dontHide",
+          "refresh": "onTimeRangeChanged",
+          "skipUrlSync": false,
+          "query": {
+            "kind": "DataQuery",
+            "group": "prometheus",
+            "version": "v0",
+            "datasource": {
+              "name": "fleet"
+            },
+            "spec": {
+              "query": "label_values(kube_pod_info{namespace=~\"${group:pipe}\"}, namespace)",
+              "refId": "namespace"
+            }
+          },
+          "regex": "",
+          "sort": "alphabeticalAsc",
+          "definition": "label_values(kube_pod_info{namespace=~\"${group:pipe}\"}, namespace)",
+          "options": [],
+          "multi": true,
+          "includeAll": true,
+          "allValue": ".+",
+          "allowCustomValue": true
+        }
+      },
+      {
+        "kind": "ConstantVariable",
+        "spec": {
+          "name": "ioc",
+          "query": "bl[0-9]{2}[a-z]-[a-z]{2}-.+-[0-9]+",
+          "current": {
+            "text": "bl[0-9]{2}[a-z]-[a-z]{2}-.+-[0-9]+",
+            "value": "bl[0-9]{2}[a-z]-[a-z]{2}-.+-[0-9]+"
+          },
+          "hide": "hideVariable",
+          "skipUrlSync": false,
+          "description": "StatefulSet names that are IOCs: DLS device names such as bl22i-mo-panda-01."
+        }
       }
-    },
-    {
-      "id": 50,
-      "type": "row",
-      "title": "Beamline trends",
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 25
-      },
-      "panels": []
-    },
-    {
-      "id": 51,
-      "type": "timeseries",
-      "title": "IOCs down",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "fleet"
-      },
-      "gridPos": {
-        "h": 9,
-        "w": 12,
-        "x": 0,
-        "y": 26
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fleet"
-          },
-          "expr": "sum by (beamline) (label_replace(count by (cluster, namespace) ((max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0)\n  unless on (cluster, namespace, statefulset) (max by (cluster, namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"}) > 0)), \"beamline\", \"$1\", \"namespace\", \"(.+)-beamline\"))\nor sum by (beamline) (label_replace(0 * count by (cluster, namespace) (max by (cluster, namespace, statefulset) (kube_statefulset_replicas{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", statefulset=~\"$ioc\"})), \"beamline\", \"$1\", \"namespace\", \"(.+)-beamline\"))",
-          "legendFormat": "{{beamline}}"
+    ],
+    "preferences": {
+      "layout": {
+        "kind": "GridLayout",
+        "spec": {
+          "items": []
         }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "min": 0,
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "description": "IOCs per beamline that should be running (replicas above 0) but have no ready pod."
-    },
-    {
-      "id": 52,
-      "type": "timeseries",
-      "title": "Volume usage",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "fleet"
-      },
-      "gridPos": {
-        "h": 9,
-        "w": 12,
-        "x": 12,
-        "y": 26
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fleet"
-          },
-          "expr": "max by (cluster, namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"} / kubelet_volume_stats_capacity_bytes{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"})",
-          "legendFormat": "{{namespace}} {{persistentvolumeclaim}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "min": 0,
-          "max": 1
-        },
-        "overrides": []
-      },
-      "description": "Fraction used of each PersistentVolumeClaim in the selected beamlines."
-    },
-    {
-      "id": 60,
-      "type": "row",
-      "title": "Node disk and load",
-      "collapsed": true,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 35
-      },
-      "panels": [
-        {
-          "id": 35,
-          "type": "timeseries",
-          "title": "Node disk",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fleet"
-          },
-          "gridPos": {
-            "h": 9,
-            "w": 12,
-            "x": 0,
-            "y": 36
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "fleet"
-              },
-              "expr": "max by (cluster, node) (label_replace(1 - node_filesystem_avail_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"} / node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=~\"/|/var\"}, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
-              "legendFormat": "{{cluster}} {{node}}"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percentunit",
-              "min": 0,
-              "max": 1
-            },
-            "overrides": []
-          },
-          "description": "Fraction used of the fuller of / and /var on each node."
-        },
-        {
-          "id": 36,
-          "type": "timeseries",
-          "title": "Node load per CPU",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fleet"
-          },
-          "gridPos": {
-            "h": 9,
-            "w": 12,
-            "x": 12,
-            "y": 36
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "fleet"
-              },
-              "expr": "max by (cluster, node) (label_replace(instance:node_load1_per_cpu:ratio, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
-              "legendFormat": "{{cluster}} {{node}}"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "none",
-              "min": 0,
-              "decimals": 2
-            },
-            "overrides": []
-          },
-          "description": "1 minute load average divided by the number of CPUs. Above 1, work is queueing for CPU."
-        }
-      ]
-    },
-    {
-      "id": 70,
-      "type": "row",
-      "title": "Node network",
-      "collapsed": true,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 36
-      },
-      "panels": [
-        {
-          "id": 33,
-          "type": "timeseries",
-          "title": "Node network in",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fleet"
-          },
-          "gridPos": {
-            "h": 9,
-            "w": 12,
-            "x": 0,
-            "y": 37
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "fleet"
-              },
-              "expr": "max by (cluster, node) (label_replace(instance:node_network_receive_bytes_physical:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
-              "legendFormat": "{{cluster}} {{node}}"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "Bps",
-              "min": 0
-            },
-            "overrides": []
-          },
-          "description": "Bytes per second received on each node's physical network interfaces (5 minute average)."
-        },
-        {
-          "id": 34,
-          "type": "timeseries",
-          "title": "Node network out",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fleet"
-          },
-          "gridPos": {
-            "h": 9,
-            "w": 12,
-            "x": 12,
-            "y": 37
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "fleet"
-              },
-              "expr": "max by (cluster, node) (label_replace(instance:node_network_transmit_bytes_physical:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
-              "legendFormat": "{{cluster}} {{node}}"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "Bps",
-              "min": 0
-            },
-            "overrides": []
-          },
-          "description": "Bytes per second sent on each node's physical network interfaces (5 minute average)."
-        },
-        {
-          "id": 37,
-          "type": "timeseries",
-          "title": "Node network drops",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fleet"
-          },
-          "gridPos": {
-            "h": 9,
-            "w": 24,
-            "x": 0,
-            "y": 46
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "fleet"
-              },
-              "expr": "max by (cluster, node) (label_replace(instance:node_network_receive_drop_physical:rate5m + instance:node_network_transmit_drop_physical:rate5m, \"node\", \"$1\", \"instance\", \"(.+)\"))\nand on (cluster, node) (count by (cluster, node) (kube_pod_info{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\", node!=\"\"}) unless on (cluster, node) kube_node_role{role=\"control-plane\"})",
-              "legendFormat": "{{cluster}} {{node}}"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "pps",
-              "min": 0
-            },
-            "overrides": []
-          },
-          "description": "Packets dropped per second, in and out, on each node's physical network interfaces (5 minute average)."
-        }
-      ]
+      }
     }
-  ]
+  }
 }

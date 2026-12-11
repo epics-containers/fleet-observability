@@ -20,7 +20,12 @@ argus-prometheus ───┘   every 60 s, +cluster label   (90 days)       (an
   copied (`federation.match`). Every series gets a `cluster` label.
 - Dashboards are JSON files in `chart/dashboards/`. They go into one
   ConfigMap that Grafana mounts and loads as files, so a dashboard change is
-  a PR.
+  a PR. Fleet workloads is a classic dashboard. Beamline overview is a v2
+  dashboard resource (`apiVersion: dashboard.grafana.app/v2`), because only
+  v2 can hide a panel that has no data: edit it in Grafana, then use
+  Export > "V2 Resource" (or copy the JSON from the save dialog) and paste
+  it into the file. Keep only `name` under `metadata`, and put back the
+  `__FLEET_GROUPS__` and `__ARGOCD_URL__` placeholders.
 - The chart is an umbrella over the upstream `grafana` (grafana-community)
   and `victoria-metrics-single` charts, deployed by `argocd/application.yaml` to argus,
   into the `argocd-monitor` namespace and ArgoCD project.
@@ -39,7 +44,8 @@ is always the 24h before that point.
   Issues table lists only what is wrong: IOCs down, pods
   Pending/Failed/Unknown or not ready, restarts in the last hour, worker
   nodes not ready, cordoned or over 90% CPU or memory or 85% disk, and
-  clusters the store can't reach. Below that come collapsed rows for the
+  clusters the store can't reach. When nothing is wrong the Issues table
+  disappears, leaving no gap. Below that come collapsed rows for the
   full IOC list and the worker nodes, the Node CPU and memory graphs, the
   Beamline trends graphs (IOCs down, PersistentVolumeClaim usage), then
   collapsed rows for node disk and load and node network (in, out and
