@@ -28,9 +28,10 @@ data:
               cluster: {{ . | quote }}
           {{- end }}
       {{- $b := .Values.blueapi }}
-      # blueapi scratch repos, read through prometheus-json-exporter. The
-      # exporter's series carry only repo and version, so the target's
-      # beamline and namespace labels can't clash (honor_labels stays off).
+      # blueapi scratch repos, read through the blueapi-cache nginx and
+      # prometheus-json-exporter. The exporter's series carry only repo and
+      # version, so the target's beamline and namespace labels can't clash
+      # (honor_labels stays off).
       - job_name: blueapi
         scrape_interval: {{ $b.interval }}
         metrics_path: /probe
@@ -49,7 +50,7 @@ data:
           - source_labels: [__param_target]
             target_label: instance
           - target_label: __address__
-            replacement: {{ .Values.namePrefix }}-json-exporter:7979
+            replacement: {{ .Values.namePrefix }}-blueapi-cache:8080
         metric_relabel_configs:
           # version is "<remote> @<branch or HEAD sha>".
           - source_labels: [version]
@@ -62,3 +63,8 @@ data:
             replacement: '$2'
           - regex: version
             action: labeldrop
+          # Remotes on blueapi before blueapi#1829 can carry user:token@.
+          - source_labels: [remote]
+            regex: '(https?://)[^/@]+@(.*)'
+            target_label: remote
+            replacement: '$1$2'

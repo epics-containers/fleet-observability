@@ -30,7 +30,8 @@ argus-prometheus ───┘   every 60 s, +cluster label   (90 days)       (an
   it into the file. Keep only `name` under `metadata`, and put back the
   `__FLEET_GROUPS__` and `__ARGOCD_URL__` placeholders.
 - The chart is an umbrella over the upstream `grafana` (grafana-community),
-  `victoria-metrics-single` and `prometheus-json-exporter` charts, deployed by `argocd/application.yaml` to argus,
+  `victoria-metrics-single` and `prometheus-json-exporter` charts, plus a
+  small nginx (`templates/blueapi-cache.yaml`), deployed by `argocd/application.yaml` to argus,
   into the `argocd-monitor` namespace and ArgoCD project.
 
 ## Dashboards
@@ -67,14 +68,16 @@ is always the 24h before that point.
   Changing the Group or Beamline filter can reset a typed regex to the
   first option in the list.
 - **blueapi**: the scratch repos part of argocd-monitor's /blueapi view.
-  The Beamlines table shows the endpoint (Up: a 2xx reply; Up with Repos
-  `-` means the reply wasn't the expected JSON; Down: no reply or a login
-  required), the blueapi version, and the number of
-  scratch repos and dirty ones; click a beamline for its pods in Fleet
-  workloads. The Scratch repos table has one row per repo: branch (or
+  The Beamlines table has a row for every beamline running blueapi: its
+  version, whether its scratch endpoint is Open (answers without a login;
+  Open with Repos `-` means the reply wasn't the expected JSON), Not open
+  (a login is required, no ingress, or blueapi down; re-checked every 6
+  hours) or `-` (not probed), and, where open, the number of scratch repos
+  and dirty ones. Click a beamline for its pods in Fleet workloads. The
+  Scratch repos table has one row per repo on open beamlines: branch (or
   commit when detached), clean or dirty (tracked files only), and remote.
   A collapsed History row shows branch switches and dirty spells over
-  time. Only beamlines listed in `blueapi.targets` appear.
+  time.
 
 ## Adding data
 
@@ -84,13 +87,17 @@ is always the 24h before that point.
   its series. `blueapi_.+` is already matched, but blueapi has no metrics
   yet. Its first ones are pushed over OTLP, not scraped, so they will not
   arrive through federation without collector work.
-- **A blueapi scratch area**: add the beamline to `blueapi.targets`. The
-  `blueapi` scrape job reads its
-  `/api/v1/python_environment?source=scratch` every 5 minutes through
-  prometheus-json-exporter (module `blueapi` in `chart/values.yaml`). List
-  a beamline only once its endpoint answers without a login: a blueapi
-  release with blueapi#1829, and where oauth2-proxy is in front, a skip
-  rule for that route.
+- **A blueapi scratch area**: every known `<bl>-blueapi` host is already
+  in `blueapi.targets`; add a new beamline there with its namespace. The
+  `blueapi` scrape job reads each one's
+  `/api/v1/python_environment?source=scratch` every 5 minutes through an
+  nginx cache (`templates/blueapi-cache.yaml`) and prometheus-json-exporter
+  (module `blueapi` in `chart/values.yaml`). The cache keeps failed probes
+  for 6 hours, so closed hosts are asked about 4 times a day. A beamline
+  turns Open by itself once its endpoint answers without a login: a
+  blueapi release with blueapi#1829, and where oauth2-proxy is in front, a
+  skip rule for that route. `user:token@` is stripped from remotes before
+  storage, for beamlines on older blueapi.
 
 ## Local check
 

@@ -16,7 +16,7 @@ need no auth from inside the DLS network. Query them with `curl
 |---|---|---|---|
 | DLS Thanos | `https://k8s-beamlines-thanos.diamond.ac.uk` | `prometheus_beamline` (e.g. `i22`) | Run by the DLS cloud team. Long-term history (store back to 2024). |
 | One cluster's Prometheus | `https://k8s-<beamline>-prometheus.diamond.ac.uk`; `argus-prometheus`, `pollux-prometheus` | none | kube-prometheus-stack. Answers `/federate` without auth. |
-| This repo's store | `https://fleet-grafana.diamond.ac.uk/api/datasources/proxy/uid/fleet/api/v1/query` | `cluster` | VictoriaMetrics behind Grafana; only the series in `federation.match`. |
+| This repo's store | `https://fleet-grafana.diamond.ac.uk/api/datasources/proxy/uid/fleet/api/v1/query` | `cluster` | VictoriaMetrics behind Grafana; only the series in `federation.match`, plus the `blueapi` job's. |
 
 Thanos:
 
@@ -70,19 +70,23 @@ cannot reach pollux's Prometheus directly; argus can.
 - **Volumes:** `kubelet_volume_stats_{used,capacity}_bytes`. `namespace` is
   the claim's namespace, so beamline namespace filters work.
 - **blueapi scratch repos:** only in this repo's store, not Thanos or the
-  clusters. The store's `blueapi` job reads each beamline in
-  `blueapi.targets` through prometheus-json-exporter, not federation:
-  `blueapi_scratch_repo_dirty{beamline, namespace, repo, remote, ref}`
-  (0 clean, 1 tracked files changed; `repo` is the distribution name, such
-  as `dls-dodal`; `ref` is the branch, or the HEAD SHA when detached),
+  clusters. The store's `blueapi` job reads every beamline in
+  `blueapi.targets` (all known blueapi hosts) through an nginx cache and
+  prometheus-json-exporter, not federation:
+  `blueapi_scratch_repo_dirty{beamline, namespace, repo, remote, ref}` (0
+  clean, 1 tracked files changed; `repo` is the distribution name, such as
+  `dls-dodal`; `ref` is the branch, or the HEAD SHA when detached),
   `blueapi_scratch_enabled`, and `up{job="blueapi"}` (1: a 2xx reply; 0:
-  none, e.g. down or a login required). Up with no repo series means the
-  reply wasn't the expected JSON. No `cluster` label. Every 5 minutes, so use
-  `last_over_time(...[10m])` if an instant query comes back empty.
-- **blueapi's own metrics:** none yet. Its first metrics
-  (blueapi#1768, open in December 2026) are pushed
-  over OTLP, not scraped, so they will not appear under
-  `prometheus_beamline` without collector work.
+  none, e.g. a login required, no ingress, or down). Failures are cached for
+  6 hours, so `up` 0 can lag a beamline opening, or outlast an outage, by up
+  to that. Up with no repo series: check `blueapi_scratch_enabled` first (1:
+  scratch is on with no repos, or 0: scratch is off; missing: the reply
+  wasn't the expected JSON). Remotes have any `user:token@` stripped. No
+  `cluster` label. Every 5 minutes, so use `last_over_time(...[10m])` if an
+  instant query comes back empty.
+- **blueapi's own metrics:** none yet. Its first metrics (blueapi#1768, open
+  in December 2026) are pushed over OTLP, not scraped, so they will not
+  appear under `prometheus_beamline` without collector work.
 
 ## Testing a dashboard query
 
@@ -94,7 +98,8 @@ cannot reach pollux's Prometheus directly; argus can.
    Leave `$1` (label_replace captures) alone.
 2. Run it against Thanos, renaming `cluster` to `prometheus_beamline`, to
    see real data for every beamline cluster, including series not federated
-   yet.
+   yet. Not for `blueapi_scratch_*` or anything else from the `blueapi` job:
+   those exist only in this repo's store.
 3. Thanos (Prometheus engine) is stricter than VictoriaMetrics:
    many-to-one matches with duplicate series on the "one" side fail there
    but pass on the store. Aggregate with `max by (...)` before joining.

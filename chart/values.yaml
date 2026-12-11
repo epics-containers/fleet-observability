@@ -1,9 +1,11 @@
-# Prefix for the ConfigMaps this chart renders itself (<prefix>-scrape,
-# <prefix>-dashboards) and for the json-exporter address the scrape job uses
-# (<prefix>-json-exporter). Subchart names can't follow it, so set these by
-# hand to match (see values-test.yaml): prometheus-json-exporter.fullnameOverride,
-# victoria-metrics-single.server.scrape.configMap, grafana.dashboardsConfigMaps.fleet,
-# and the Fleet datasource URL (victoria-metrics-single.server.fullnameOverride).
+# Prefix for what this chart renders itself (<prefix>-scrape and
+# <prefix>-dashboards ConfigMaps, the <prefix>-blueapi-cache nginx) and for
+# the json-exporter address the cache uses (<prefix>-json-exporter). Subchart
+# names can't follow it, so set these by hand to match (see values-test.yaml):
+# prometheus-json-exporter.fullnameOverride,
+# victoria-metrics-single.server.scrape.configMap,
+# grafana.dashboardsConfigMaps.fleet, and the Fleet datasource URL
+# (victoria-metrics-single.server.fullnameOverride).
 namePrefix: fleet
 
 # Clusters whose Prometheus the central store federates from. A cluster's
@@ -79,24 +81,61 @@ federation:
     - p99
 
 # blueapi scratch repos, for the blueapi dashboard. The store scrapes each
-# beamline's /api/v1/python_environment?source=scratch (open without a login
-# from blueapi#1829) through prometheus-json-exporter, giving
+# beamline's /api/v1/python_environment?source=scratch through
+# prometheus-json-exporter, giving
 # blueapi_scratch_repo_dirty{beamline, namespace, repo, remote, ref} (1 =
 # tracked files changed) and blueapi_scratch_enabled. These series come from
 # this scrape, not federation: the `blueapi_.+` match above is for blueapi's
 # own metrics on each cluster, which only shares the name prefix.
-# Only beamlines whose endpoint is open are listed, so every beamline here
-# should be Up. Down: no 2xx reply (blueapi down, or a login now required).
-# Up with no repos: a 2xx reply that wasn't the expected JSON.
+# Every known <bl>-blueapi host is listed, open or not. The endpoint opens
+# without a login from blueapi#1829 (plus, behind oauth2-proxy, a skip rule
+# for GET /api/v1/python_environment); until then the probe fails (up = 0,
+# "Not open"). An nginx cache (<namePrefix>-blueapi-cache) between the store
+# and json_exporter keeps each failure for failureCacheTime, so a closed host
+# is asked about 4 times a day and an open one every interval. A blueapi
+# outage on an open beamline can show Not open for up to failureCacheTime.
 blueapi:
   interval: 5m
+  failureCacheTime: 6h
+  cacheImage: nginxinc/nginx-unprivileged:1.30.6-alpine
   urlTemplate: "https://%s-blueapi.diamond.ac.uk/api/v1/python_environment?source=scratch"
-  # Key: the <key>-blueapi.diamond.ac.uk host; value: its namespace (not
-  # always <key>-beamline). Add a beamline once it runs a blueapi release with
-  # blueapi#1829 and, where oauth2-proxy is in front, skips auth for
-  # GET /api/v1/python_environment.
+  # Key: the <key>-blueapi.diamond.ac.uk host (the <key>-blueapi StatefulSet);
+  # value: its namespace, from kube_pod_container_info (not always
+  # <key>-beamline). Every blueapi StatefulSet in the store on 2026-12-11,
+  # except t11, whose host has no DNS.
   targets:
+    b01-1: b01-1-beamline
+    b16: b16-beamline
+    b18: b18-beamline
+    b21: b21-beamline
+    i02-1: i02-1-beamline
+    i04: i04-beamline
+    i05: i05-beamline
+    i06: i06-beamline
+    i07: i07-beamline
+    i08: i08-beamline
+    i09: i09-beamline
+    i10: i10-beamline
+    i11: i11-beamline
+    i13: i13-beamline
+    i15-1: i15-beamline
+    i16: i16-beamline
+    i18: i18-beamline
+    i19: i19-beamline
+    i19-1: i19-beamline
+    i19-2: i19-beamline
+    i21: i21-beamline
+    i22: i22-beamline
+    i23: i23-beamline
+    i24: i24-beamline
+    k11: k11-beamline
+    p38: p38-beamline
+    p46: p46-beamline
     p47: p47-beamline
+    p48: p48-beamline
+    p49: p49-beamline
+    p51: p51-beamline
+    p99: p99-beamline
 
 # ArgoCD address for the dashboards' "Open in ArgoCD" links.
 argocdUrl: https://argocd.diamond.ac.uk
@@ -146,7 +185,8 @@ victoria-metrics-single:
       configMap: fleet-scrape
 
 # Turns blueapi's JSON into metrics for the `blueapi` scrape job
-# (templates/scrape-configmap.yaml), which reaches it as
+# (templates/scrape-configmap.yaml), through the cache in
+# templates/blueapi-cache.yaml, which reaches it as
 # <namePrefix>-json-exporter:7979, so fullnameOverride must match namePrefix.
 prometheus-json-exporter:
   fullnameOverride: fleet-json-exporter
