@@ -11,6 +11,20 @@
   "tags": [
     "fleet"
   ],
+  "links": [
+    {
+      "title": "blueapi",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/blueapi",
+      "includeVars": true,
+      "keepTime": true,
+      "tooltip": "blueapi scratch repos: branch and dirty state",
+      "tags": [],
+      "asDropdown": false,
+      "targetBlank": false
+    }
+  ],
   "templating": {
     "list": [
       {
@@ -191,7 +205,7 @@
         "type": "prometheus",
         "uid": "fleet"
       },
-      "description": "One row per pod (per container if Container matches several), problems first (not ready, Pending, Failed or Unknown), then the most restarts in the last 24h. Status: Running (Running and the container is ready), Not ready (Running but the container is not ready), or the pod phase. A pod stuck before any container started (e.g. unschedulable) shows as - for version and container, whatever the Container filter is. Click a pod to open it in ArgoCD (best guess: the application named after the StatefulSet or Deployment). argocd-monitor's scratch git columns (repo, branch, commit, state) are left out: there are no metrics for them.",
+      "description": "One row per pod (per container if Container matches several), problems first (not ready, Pending, Failed or Unknown), then the most restarts in the last 24h. Status: Running (Running and the container is ready), Not ready (Running but the container is not ready), or the pod phase. A pod stuck before any container started (e.g. unschedulable) shows as - for version and container, whatever the Container filter is. Click a pod to open it in ArgoCD (best guess: the application named after the StatefulSet or Deployment). argocd-monitor's scratch git columns (repo, branch, state) are on the blueapi dashboard (link at the top).",
       "gridPos": {
         "h": 16,
         "w": 24,

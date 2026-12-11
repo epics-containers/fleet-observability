@@ -1,0 +1,570 @@
+{
+  "uid": "blueapi",
+  "title": "blueapi",
+  "editable": false,
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "refresh": "5m",
+  "tags": [
+    "fleet"
+  ],
+  "links": [
+    {
+      "title": "Fleet workloads",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/fleet-workloads",
+      "includeVars": true,
+      "keepTime": true,
+      "tooltip": "Pods, versions and restarts",
+      "tags": [],
+      "asDropdown": false,
+      "targetBlank": false
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "group",
+        "label": "Group",
+        "type": "custom",
+        "query": "__FLEET_GROUPS__",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".+-beamline",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": []
+      },
+      {
+        "name": "namespace",
+        "label": "Beamline",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "fleet"
+        },
+        "query": {
+          "query": "label_values(up{job=\"blueapi\", namespace=~\"${group:pipe}\"}, namespace)",
+          "refId": "namespace"
+        },
+        "definition": "label_values(up{job=\"blueapi\", namespace=~\"${group:pipe}\"}, namespace)",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".+",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "refresh": 2,
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Beamlines",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fleet"
+      },
+      "description": "One row per beamline whose blueapi scratch area is read (blueapi.targets in the chart's values.yaml; only beamlines whose endpoint is open are listed). Endpoint: Up when blueapi answered with JSON at the last read, every 5 minutes. Down: a listed beamline's endpoint didn't answer with JSON (blueapi down, or a login now required). Version: the blueapi image tag. Repos and Dirty: scratch repos, and those with changed tracked files. Click a beamline for its pods and restarts in Fleet workloads.",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fleet"
+          },
+          "expr": "max by (beamline, namespace) (up{job=\"blueapi\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"})",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fleet"
+          },
+          "expr": "max by (beamline, tag) (label_replace(label_replace(kube_pod_container_info{container=\"blueapi\", pod=~\".+-blueapi-0\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"}, \"beamline\", \"$1\", \"pod\", \"(.+)-blueapi-0\"), \"tag\", \"$1\", \"image\", \".*:([^:/]+)$\"))\n  and on (beamline) max by (beamline, namespace) (up{job=\"blueapi\", namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"})",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fleet"
+          },
+          "expr": "count by (beamline) (blueapi_scratch_repo_dirty{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"})\nor 0 * max by (beamline) (blueapi_scratch_enabled{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"})",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fleet"
+          },
+          "expr": "sum by (beamline) (blueapi_scratch_repo_dirty{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"})\nor 0 * max by (beamline) (blueapi_scratch_enabled{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"})",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "beamline",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "beamline",
+                "desc": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Value #D",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true,
+              "Time 4": true,
+              "Value #B": true
+            },
+            "indexByName": {
+              "beamline": 0,
+              "Value #A": 1,
+              "tag": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "namespace": 5
+            },
+            "renameByName": {
+              "beamline": "Beamline",
+              "Value #A": "Endpoint",
+              "tag": "Version",
+              "Value #C": "Repos",
+              "Value #D": "Dirty"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "-"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Endpoint"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "Down",
+                        "color": "red",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "Up",
+                        "color": "green",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Dirty"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "namespace"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Beamline"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Pods and restarts in Fleet workloads",
+                    "url": "/d/fleet-workloads?var-group=$__all&var-namespace=${__data.fields.namespace}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "Scratch repos",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 10
+      },
+      "panels": []
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Scratch repos",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fleet"
+      },
+      "description": "One row per repo in each beamline's blueapi scratch area, dirty first. Repo is the Python distribution name (dls-dodal, not the dodal directory). Branch / commit is the checked-out branch, or the HEAD commit when detached. State: dirty when tracked files have changed (untracked files don't count). Click a remote to open it.",
+      "gridPos": {
+        "h": 14,
+        "w": 24,
+        "x": 0,
+        "y": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fleet"
+          },
+          "expr": "max by (beamline, namespace, repo, ref, remote) (blueapi_scratch_repo_dirty{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"})",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "repo",
+                "desc": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "beamline",
+                "desc": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Value",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "beamline": 0,
+              "repo": 1,
+              "ref": 2,
+              "Value": 3,
+              "remote": 4,
+              "namespace": 5
+            },
+            "renameByName": {
+              "beamline": "Beamline",
+              "repo": "Repo",
+              "ref": "Branch / commit",
+              "Value": "State",
+              "remote": "Remote"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No open blueapi endpoints match"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "State"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "clean",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "dirty",
+                        "color": "orange",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "namespace"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Remote"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open the remote",
+                    "targetBlank": true,
+                    "url": "${__data.fields.remote}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 20,
+      "type": "row",
+      "title": "History",
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 25
+      },
+      "panels": [
+        {
+          "id": 21,
+          "type": "state-timeline",
+          "title": "Branch and state",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fleet"
+          },
+          "description": "One line per beamline, repo and branch (or detached commit): a branch switch starts a new line, and a dirty spell shows in orange.",
+          "gridPos": {
+            "h": 10,
+            "w": 24,
+            "x": 0,
+            "y": 26
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "fleet"
+              },
+              "expr": "max by (beamline, repo, ref) (blueapi_scratch_repo_dirty{namespace=~\"${namespace:pipe}\", namespace=~\"${group:pipe}\"})",
+              "legendFormat": "{{beamline}} {{repo}} @{{ref}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "0": {
+                      "text": "clean",
+                      "color": "green",
+                      "index": 0
+                    },
+                    "1": {
+                      "text": "dirty",
+                      "color": "orange",
+                      "index": 1
+                    }
+                  }
+                }
+              ],
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "showValue": "never",
+            "mergeValues": true,
+            "rowHeight": 0.8,
+            "legend": {
+              "showLegend": false
+            },
+            "tooltip": {
+              "mode": "single",
+              "sort": "none"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

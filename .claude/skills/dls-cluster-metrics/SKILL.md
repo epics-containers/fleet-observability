@@ -69,7 +69,16 @@ cannot reach pollux's Prometheus directly; argus can.
   twice.
 - **Volumes:** `kubelet_volume_stats_{used,capacity}_bytes`. `namespace` is
   the claim's namespace, so beamline namespace filters work.
-- **blueapi:** blueapi exports no metrics yet. Its first metrics
+- **blueapi scratch repos:** only in this repo's store, not Thanos or the
+  clusters. The store's `blueapi` job reads each beamline in
+  `blueapi.targets` through prometheus-json-exporter, not federation:
+  `blueapi_scratch_repo_dirty{beamline, namespace, repo, remote, ref}`
+  (0 clean, 1 tracked files changed; `repo` is the distribution name, such
+  as `dls-dodal`; `ref` is the branch, or the HEAD SHA when detached),
+  `blueapi_scratch_enabled`, and `up{job="blueapi"}` (0: the endpoint did
+  not answer with JSON). No `cluster` label. Every 5 minutes, so use
+  `last_over_time(...[10m])` if an instant query comes back empty.
+- **blueapi's own metrics:** none yet. Its first metrics
   (DiamondLightSource/blueapi PR 1768, open in December 2026) are pushed
   over OTLP, not scraped, so they will not appear under
   `prometheus_beamline` without collector work.
