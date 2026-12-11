@@ -1,0 +1,56 @@
+# Overlay for a throwaway test copy of this chart, release name fleet-test,
+# installed beside production (fleet-observability) in argocd-monitor on
+# argus, to try a branch before merging. Every name below is prefixed
+# fleet-test so nothing clashes with production. Grafana has no ingress:
+# reach it with a port-forward to localhost:3000.
+#
+#   helm dependency build chart
+#   helm upgrade --install fleet-test chart -f chart/values-test.yaml -n argocd-monitor
+#   kubectl -n argocd-monitor port-forward svc/fleet-test-grafana 3000:80
+#   helm uninstall fleet-test -n argocd-monitor
+#   kubectl -n argocd-monitor delete pvc server-volume-fleet-test-vm-0
+#
+# Helm replaces lists rather than merging them, so federation.clusters and
+# the datasources list here replace production's outright.
+
+namePrefix: fleet-test
+
+federation:
+  # Only the two central clusters (p47 and other test beamlines are on
+  # pollux), so the test copy does not double the load on every beamline's
+  # Prometheus.
+  clusters:
+    - argus
+    - pollux
+
+victoria-metrics-single:
+  server:
+    fullnameOverride: fleet-test-vm
+    retentionPeriod: 7d
+    persistentVolume:
+      size: 2Gi
+    scrape:
+      configMap: fleet-test-scrape
+
+grafana:
+  grafana.ini:
+    server:
+      root_url: http://localhost:3000
+    auth.anonymous:
+      # Editor, so panels can be tweaked while testing (not saved: copy the
+      # JSON back into dashboards/).
+      org_role: Editor
+  ingress:
+    enabled: false
+  datasources:
+    datasources.yaml:
+      apiVersion: 1
+      datasources:
+        - name: Fleet
+          uid: fleet
+          type: prometheus
+          access: proxy
+          url: http://fleet-test-vm:8428
+          isDefault: true
+  dashboardsConfigMaps:
+    fleet: fleet-test-dashboards

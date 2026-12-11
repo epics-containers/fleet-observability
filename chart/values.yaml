@@ -1,3 +1,8 @@
+# Prefix for the ConfigMaps this chart renders itself (<prefix>-scrape,
+# <prefix>-dashboards). Change it only together with the names that point at
+# them below (see values-test.yaml).
+namePrefix: fleet
+
 # Clusters whose Prometheus the central store federates from. A cluster's
 # Prometheus is https://<hostTemplate with the name>, unless hostOverrides
 # names it. Every series pulled in gets a `cluster` label with the name.

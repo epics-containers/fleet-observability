@@ -87,3 +87,18 @@ python3 .github/check_dashboards.py
 CI runs the same on every PR. Dashboard queries can only be tested from
 inside the DLS network; the `dls-cluster-metrics` skill in `.claude/skills/`
 says how.
+
+### Test copy
+
+To try a branch on real data before merging, install a second release,
+`fleet-test`, beside production in argocd-monitor on argus.
+`chart/values-test.yaml` renames everything with a `fleet-test` prefix,
+federates only argus and pollux, keeps 7 days, and has no ingress:
+
+```
+helm dependency build chart
+helm upgrade --install fleet-test chart -f chart/values-test.yaml -n argocd-monitor
+kubectl -n argocd-monitor port-forward svc/fleet-test-grafana 3000:80   # http://localhost:3000
+helm uninstall fleet-test -n argocd-monitor
+kubectl -n argocd-monitor delete pvc server-volume-fleet-test-vm-0
+```
